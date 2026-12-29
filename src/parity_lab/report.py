@@ -70,6 +70,20 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                 mark += " (differs)"
             cells.append(mark)
         lines.append(f"| {q['id']} | " + " | ".join(cells) + " |")
+    if report["questions"] and "latency" in report["questions"][0]:
+        lines += [
+            "",
+            "## Application timing by question",
+            "",
+            "| ID | Backend | Samples | p50 (ms) | p95 (ms) |",
+            "| --- | --- | ---: | ---: | ---: |",
+        ]
+        for question in report["questions"]:
+            for name, elapsed in question["latency"].items():
+                lines.append(
+                    f"| {question['id']} | `{name}` | {elapsed['samples']} | "
+                    f"{elapsed['p50_ms']} | {elapsed['p95_ms']} |"
+                )
     lines += ["", "## Checker findings", ""]
     for q in report["questions"]:
         for f in q["findings"]:

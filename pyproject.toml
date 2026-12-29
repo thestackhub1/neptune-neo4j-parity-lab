@@ -29,6 +29,9 @@ neo4j = "parity_lab.backends.neo4j:CYPHER"
 neo4j-opencypher = "parity_lab.backends.neo4j:OPENCYPHER"
 gremlin = "parity_lab.backends.gremlin:SPEC"
 neptune-local = "parity_lab.backends.neptune_local:SPEC"
+neptune-gremlin = "parity_lab.backends.neptune:GREMLIN_SPEC"
+neptune-opencypher = "parity_lab.backends.neptune_cypher:HTTPS_SPEC"
+neptune-bolt = "parity_lab.backends.neptune_cypher:BOLT_SPEC"
 memory = "parity_lab.backends.memory:SPEC"
 
 [dependency-groups]

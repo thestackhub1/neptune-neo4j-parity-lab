@@ -8,11 +8,15 @@ import platform
 from collections import Counter
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from math import ceil
+from statistics import median
+from time import perf_counter
 from typing import Any, Literal
 
 from parity_lab import __version__
 from parity_lab.auth import Principal
 from parity_lab.checker import classify
+from parity_lab.ports import BackendError
 from parity_lab.questions import Question
 from parity_lab.service import AskService
 
@@ -25,6 +29,22 @@ FIDELITY_NOTE = (
 )
 
 
+LIVE_FIDELITY_NOTE = (
+    "Live Amazon Neptune Database queries compared with the local Neo4j baseline. "
+    "Application timings include document-authorization reads and network round trips. "
+    "A small synthetic workload is evidence of functional parity, not a performance benchmark."
+)
+
+
+def _timing(samples: list[float]) -> dict[str, int | float]:
+    ordered = sorted(samples)
+    return {
+        "samples": len(ordered),
+        "p50_ms": round(median(ordered), 3),
+        "p95_ms": round(ordered[ceil(0.95 * len(ordered)) - 1], 3),
+    }
+
+
 def run_parity(
     service: AskService,
     principals: Mapping[str, Principal],
@@ -34,6 +54,7 @@ def run_parity(
     *,
     baseline: str = "neo4j",
     scopes: Mapping[str, CompareScope] | None = None,
+    live_neptune: bool = False,
 ) -> dict[str, Any]:
     """Compare each backend with `baseline`. A backend whose scope is "rewrite" is compared only on questions that
     need a rewrite (on the others it would run the same text as the baseline)."""
@@ -52,13 +73,24 @@ def run_parity(
             and (scope.get(b, "all") == "all" or cls.kind == "rewrite")
         ]
         users: dict[str, Any] = {}
+        timings: dict[str, list[float]] = {}
         matched = total = 0
         for username, principal in principals.items():
             base = service.ask(principal, question.id, baseline)
+            reference = base.normalized()
             entry: dict[str, Any] = {"baseline": base.status, "answers": len(base.answers), "backends": {}}
             for backend in compared_backends:
-                other = service.ask(principal, question.id, backend)
-                same = other.normalized() == base.normalized()
+                start = perf_counter()
+                try:
+                    result = service.ask(principal, question.id, backend).normalized()
+                except BackendError as exc:
+                    if not live_neptune:
+                        raise
+                    result = {"status": "error", "error": str(exc)}
+                else:
+                    if live_neptune:
+                        timings.setdefault(backend, []).append((perf_counter() - start) * 1000)
+                same = result == reference
                 total += 1
                 matched += int(same)
                 cases["matched" if same else "differed"] += 1
@@ -67,15 +99,15 @@ def run_parity(
                 tally["matched"] += int(same)
                 if base.status == "refused":
                     cases["refusal_cases"] += 1
-                entry["backends"][backend] = {"status": other.status, "match": same}
+                entry["backends"][backend] = {"status": result["status"], "match": same}
                 if not same:
                     differences.append(
                         {
                             "question": question.id,
                             "user": username,
                             "backend": backend,
-                            "baseline": base.normalized(),
-                            "other": other.normalized(),
+                            "baseline": reference,
+                            "other": result,
                         }
                     )
             users[username] = entry
@@ -93,6 +125,7 @@ def run_parity(
                 "cases": {"compared": total, "matched": matched},
                 "note": question.note,
                 "users": users,
+                **({"latency": {name: _timing(samples) for name, samples in timings.items()}} if live_neptune else {}),
             }
         )
 
@@ -106,7 +139,7 @@ def run_parity(
             "baseline": baseline,
             "backends": {b: service.backend(b).server_version() for b in service.backends},
             "python": platform.python_version(),
-            "fidelity": FIDELITY_NOTE,
+            "fidelity": LIVE_FIDELITY_NOTE if live_neptune else FIDELITY_NOTE,
         },
         "summary": {
             "questions": len(question_rows),

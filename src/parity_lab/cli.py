@@ -159,6 +159,27 @@ def cmd_pivot(settings: Settings, args: argparse.Namespace) -> int:
     return 0 if leaked == 0 and proven else 1
 
 
+def cmd_phase2(settings: Settings, _: argparse.Namespace) -> int:
+    from parity_lab.phase2 import PHASE2_BACKENDS, collect_evidence, write_evidence
+
+    container = build_container(settings, backend_names=list(PHASE2_BACKENDS))
+    try:
+        principals = _principals(container, "keycloak")
+        for user in load_users(settings.seed_dir):
+            if principals[user.username].groups != tuple(sorted(user.groups)):
+                raise BackendError(f"token groups for {user.username} do not match data/seed/users.json")
+        report, evidence = collect_evidence(container, principals)
+    finally:
+        container.close()
+    files = write_evidence(settings.results_dir, report, evidence)
+    print(
+        json.dumps(
+            {"summary": report["summary"], "issues": evidence["issues"], "files": [str(p) for p in files]}, indent=2
+        )
+    )
+    return 1 if evidence["issues"] else 0
+
+
 def cmd_audit_verify(settings: Settings, _: argparse.Namespace) -> int:
     intact, entries = AuditLog.verify(settings.audit_path)
     print(json.dumps({"path": str(settings.audit_path), "intact": intact, "entries": entries}))
@@ -282,6 +303,9 @@ def build_parser() -> argparse.ArgumentParser:
     pivot.add_argument("--principals", choices=["keycloak", "static"], default="keycloak")
     pivot.add_argument("--stem", help="file name stem in the results folder (default pivot-probe)")
     pivot.set_defaults(func=cmd_pivot)
+    sub.add_parser("phase2", help="compare real Neptune transports and collect live validation evidence").set_defaults(
+        func=cmd_phase2
+    )
     sub.add_parser("audit-verify", help="check the audit log hash chain").set_defaults(func=cmd_audit_verify)
     sub.add_parser("serve", help="serve the HTTP API on 127.0.0.1").set_defaults(func=cmd_serve)
     sub.add_parser("config", help="print the effective settings, secrets masked").set_defaults(func=cmd_config)

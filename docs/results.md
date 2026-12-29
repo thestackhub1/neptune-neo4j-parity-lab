@@ -163,11 +163,11 @@ The terminal pictures are real terminal recordings made with [VHS](https://githu
 
 ## Phase 2 plan
 
-Phase 2 is a short, time-boxed check on a real Neptune Database cluster (engine 1.5.0.1, smallest instance, IAM auth on, private subnet), using the disabled Terraform stub in [`infra/terraform`](../infra/terraform). It should answer the questions a local lab cannot:
+Phase 2 is a time-boxed check on a private Neptune Database cluster with IAM authentication. The [Phase 2 runbook](neptune-phase2.md) describes the Terraform, estimated cost, runner and evidence files. The results above record the local proof of concept. The cloud run covers these checks:
 
 1. **UNION inside CALL.** Run `CALL { WITH x MATCH ... RETURN ... UNION MATCH ... RETURN ... } RETURN ...` (read-only, no scope clause). If Neptune accepts it, Q10 can keep its UNION shape and only lose the scope clause; if not, keep the UNWIND rewrite. Record the error text either way.
 2. **EXISTS, COUNT and COLLECT subqueries.** Run the Q09 baseline form and record whether Neptune accepts it, so NEP011 can say "supported" or "rejected" instead of "not documented".
-3. **Every Neptune-ready form.** Run all `neo4j-opencypher` rewrites over HTTPS `/openCypher` and Bolt, and every Gremlin form over `wss://` with real IAM signing. Compare answers with the local baseline using the same parity runner (a `neptune` backend that reuses the `neptune-local` adapter with TLS and real credentials).
+3. **Every Neptune-ready form.** Run all `neo4j-opencypher` rewrites over HTTPS `/openCypher` and Bolt, and every Gremlin form over `wss://` with real IAM signing. Compare answers with the local baseline through the `neptune-gremlin`, `neptune-opencypher` and `neptune-bolt` adapters.
 4. **Access control end to end.** Repeat the pivot probe and the refusal checks against the cluster. Confirm an unsigned connection is refused.
 5. **Release-note checks.** Confirm the engine version and the openCypher version string, and settle the 1.4.7.1 date that differs between two AWS tables.
 6. **Basic latency and cost.** Record p50 and p95 for each question and the cost of the session, then tear everything down the same day.

@@ -52,7 +52,7 @@ class DocumentAccessPort(Protocol):
 @runtime_checkable
 class GraphLoaderPort(Protocol):
     def load(self, seed: Seed) -> None:
-        """Replace the graph with the seed."""
+        """Load the synthetic seed into the graph backend."""
 
 
 @runtime_checkable

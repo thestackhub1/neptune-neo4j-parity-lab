@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in real Neptune Gremlin, HTTPS openCypher and Bolt backends, plus a Phase 2 command that records parity, latency, IAM refusal and parser probe evidence.
+- Reviewed Terraform inputs for one private Neptune Standard writer and a runbook for AWS cost, validation and teardown.
+
 ### Changed
 
 - Removed the GitHub Actions workflows (CI, Security, CodeQL, Scorecard) and the scheduled Dependabot configuration, and dropped the CI and OpenSSF Scorecard badges. The checks now run locally: `make lint`, `make unit`, `make e2e` (once per profile), `make secrets-scan`, `make audit-deps`, `make scan-images`, `make sbom` and `make pre-commit`.
