@@ -17,7 +17,7 @@ Everything runs on your laptop with Docker. All data is synthetic.
 - **A parity report.** `results/parity-report.md` and `.json` compare every question, for every demo user, on every backend that can run it.
 - **A hardened HTTP API.** `/livez` and `/readyz`, one JSON error shape, request IDs in every log line, per-user rate limiting, timeouts and retries, graceful shutdown, and a non-root, read-only container image ([ADR 0012](docs/adr/0012-api-runtime-hardening.md)).
 - **Tests, run locally.** Unit tests need no Docker. `make e2e` runs the whole flow on the real stack, for both profiles, on your machine, with coverage gates. There is no hosted CI; the checks run locally.
-- **Supply-chain checks, run locally.** `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy) and `make sbom` (CycloneDX), plus pre-commit hooks and Dependabot for dependency updates; every image pinned by digest ([ADR 0011](docs/adr/0011-supply-chain-and-ci-gates.md), [scan findings](docs/security/scan-findings.md)).
+- **Supply-chain checks, run locally.** `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy) and `make sbom` (CycloneDX), plus pre-commit hooks. Dependency pins are maintained manually, and every image is pinned by digest ([ADR 0011](docs/adr/0011-supply-chain-and-ci-gates.md), [scan findings](docs/security/scan-findings.md)).
 - **Decision records** in [`docs/adr`](docs/adr) and a disabled **Terraform stub** for a later real-AWS check in [`infra/terraform`](infra/terraform).
 
 ## Quick start
@@ -27,7 +27,7 @@ You need Docker (with Compose v2), [uv](https://docs.astral.sh/uv/), GNU Make an
 ```bash
 git clone https://github.com/thestackhub1/neptune-neo4j-parity-lab.git
 cd neptune-neo4j-parity-lab
-uv sync
+uv sync --locked
 make env           # writes .env with random local passwords (once; gitignored)
 make up            # starts Neo4j, Gremlin Server and Keycloak, waits until healthy
 make seed          # loads the synthetic graph into every enabled backend

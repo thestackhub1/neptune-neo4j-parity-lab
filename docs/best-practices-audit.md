@@ -1,21 +1,21 @@
 # Best-practices audit (v0.1.0)
 
-On 2026-12-06 the repository was checked against a list of common practices for a public, copyable service repo. This page lists each item, what was missing before, and what was done. Later update: the GitHub Actions workflows (CI, Security, CodeQL, Scorecard) were removed and GitHub Actions is turned off for this repository, so the checks below that ran in CI now run locally with the `make` targets and pre-commit. "Deferred" items have a reason and, where it applies, a pointer to the decision.
+On 2026-12-06 the repository was checked against a list of common practices for a public, copyable service repo. This page lists each item, what was missing before, and what was done. The hosted workflows and the scheduled Dependabot configuration were later removed. The table reflects the current local checks and identifies the hosted checks that were retired. "Deferred" items have a reason and, where it applies, a pointer to the decision.
 
 ## Supply chain
 
 | Item | Before | Now | Status |
 | --- | --- | --- | --- |
-| Dependabot | none | uv, GitHub Actions, Docker, Docker Compose (weekly, grouped), Terraform (monthly) in `.github/dependabot.yml` | Fixed |
+| Scheduled dependency updates | none | dependency pins are maintained manually | Removed by design |
 | CodeQL | none | removed with the hosted workflows; static checks run locally (ruff, strict mypy) | Removed by design |
 | Secret scanning | none | gitleaks on the full history as a pre-commit hook and with `make secrets-scan` | Fixed |
 | Image scanning | none | Trivy: the API image is gated on fixable HIGH and CRITICAL; the pinned third-party images are reported only (`make scan-images`; [findings](security/scan-findings.md)) | Fixed |
 | Python dependency audit | none | pip-audit on the hashed export of `uv.lock` (`make audit-deps`) | Fixed |
 | SBOM | none | CycloneDX SBOM with `make sbom` (needs syft) | Fixed |
-| Actions pinned, least privilege | tags, default token rights | every action pinned by SHA; `permissions: contents: read` by default; `persist-credentials: false` | Fixed |
+| GitHub Actions workflows | tags, default token rights | hosted workflows removed | Removed by design |
 | SECURITY.md | short | private reporting, scope, response time, practices, links to the threat model and findings | Fixed |
-| OpenSSF Scorecard | none | `scorecard.yml` on main and weekly, results published; badge in the README | Fixed |
-| Dependency review on PRs | none | `actions/dependency-review-action`, fails on high severity | Fixed |
+| OpenSSF Scorecard | none | hosted workflow and README badge removed | Removed by design |
+| Dependency review on PRs | none | hosted workflow removed. Review dependency bumps and run `make audit-deps` locally | Removed by design |
 
 ## Code quality
 
@@ -69,7 +69,7 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 ## Deferred, with reasons
 
 - **OpenTelemetry tracing.** See above and ADR 0012.
-- **Upstream image CVEs.** The Neo4j, Gremlin Server and Keycloak images still carry HIGH findings in bundled libraries. On 2026-12-06 the latest official digests were checked on each version line: Neo4j 2026.10.2-community-trixie, Keycloak 26.8.2 (the 26.8.2-3 rebuild shares the same digest) and Gremlin Server 3.8.1 already match what the repo pins. Gremlin Server stays on 3.8.1 because that is the TinkerPop line of Neptune 1.5. Reported by the local scan and listed in [security/scan-findings.md](security/scan-findings.md).
+- **Upstream image CVEs.** The Neo4j, Gremlin Server and Keycloak images still carry HIGH findings in bundled libraries. On 2026-12-06 the latest official digests were checked on each version line: Neo4j 2026.10.2-community-trixie, Keycloak 26.8.2 (the 26.8.2-3 rebuild shares the same digest) and Gremlin Server 3.8.1 matched the pins used for that scan. Gremlin Server stays on 3.8.1 because that is the TinkerPop line of Neptune 1.5. Reported by the local scan and listed in [security/scan-findings.md](security/scan-findings.md).
 - **Real AWS (phase 2).** Needs the owner's go-ahead and a budget; see [results.md](results.md#phase-2-plan).
 - **LocalStack.** Its Neptune emulation needs a paid plan, so Floci is used instead ([ADR 0008](adr/0008-floci-for-local-neptune.md)).
 - **Signed container images and releases (cosign, SLSA provenance).** The API image is built locally for scanning and smoke tests only; it is not published, so there is nothing to sign yet.

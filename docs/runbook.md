@@ -6,7 +6,7 @@ How to run, check and fix the lab on a laptop. Every command runs from the repos
 
 | Task | Command |
 | --- | --- |
-| First setup | `uv sync && make env` |
+| First setup | `uv sync --locked && make env` |
 | Start, load, check | `make up && make seed && make test` |
 | Whole flow on a fresh stack (runs `make reset` first), then stop | `make e2e` or `make e2e PROFILE=neptune-local` |
 | See the effective settings (secrets masked) | `make config` |

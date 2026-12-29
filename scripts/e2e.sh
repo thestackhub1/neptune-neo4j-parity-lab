@@ -43,7 +43,7 @@ step "make audit-verify"; make audit-verify
 
 step "make serve (background) and wait for /readyz"
 mkdir -p var
-uv run parity serve >"$SERVE_LOG" 2>&1 &
+uv run --locked parity serve >"$SERVE_LOG" 2>&1 &
 SERVE_PID=$!
 for _ in $(seq 1 60); do
   if curl -fsS "$API_URL/readyz" >/dev/null 2>&1; then break; fi
@@ -53,10 +53,10 @@ done
 curl -fsS "$API_URL/readyz" >/dev/null
 
 step "API smoke on neo4j"
-uv run parity api-smoke --url "$API_URL"
+uv run --locked parity api-smoke --url "$API_URL"
 if [[ "$PROFILE" == "neptune-local" ]]; then
   step "API smoke on neptune-local"
-  uv run parity api-smoke --url "$API_URL" --backend neptune-local
+  uv run --locked parity api-smoke --url "$API_URL" --backend neptune-local
 fi
 
 step "graceful shutdown of the API"

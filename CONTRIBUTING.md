@@ -5,7 +5,7 @@ Thanks for taking the time to help. Please read the [Code of Conduct](CODE_OF_CO
 ## Setup
 
 ```bash
-uv sync
+uv sync --locked
 uvx pre-commit install   # ruff, whitespace, YAML, gitleaks, actionlint and mypy before each commit
 make unit                # no Docker needed; enforces the unit coverage gate
 make e2e                 # the whole flow on a fresh stack, then stops it

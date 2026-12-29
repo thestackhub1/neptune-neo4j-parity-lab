@@ -35,17 +35,19 @@ The latest published index digest was compared with the pin in `docker-compose.y
 ## What is accepted, and why
 
 - **Gremlin Server 3.8.1 Java libraries** (Netty 4.1.125, including a CRITICAL SNI routing issue fixed in 4.1.137; Jackson; Commons BeanUtils). The lab pins 3.8.1 because it is the TinkerPop line Neptune 1.5 supports ([ADR 0003](../adr/0003-gremlin-server-as-local-stand-in.md)). Moving to a newer line would change what is being compared. The server listens on 127.0.0.1 only, runs synthetic data, and is not part of the API image. There is no newer 3.8.1 digest to take.
-- **Neo4j 2026.10.2** (Debian OpenSSL and zstd; Jackson core and databind). 2026.10.2 is the current 2026.10.x release, and the pinned digest is the latest published for `2026.10.2-community-trixie`. Dependabot will raise the next Neo4j release.
+- **Neo4j 2026.10.2** (Debian OpenSSL and zstd; Jackson core and databind). At the December 6 recheck, 2026.10.2 was the latest release on the 2026.10.x line and its digest matched the pin.
 - **Keycloak 26.8.2** (Red Hat OpenSSL packages; Guava). The official `26.8.2-3` rebuild uses the same digest already pinned. Development realm only, on 127.0.0.1.
 
 These images are third-party, used only for the local lab, and never shipped. `make scan-images` checks them locally, so rerun it when an upstream image changes.
 
-## Code scanning (CodeQL and Scorecard, first run on main)
+## Historical code scanning (first run on main)
+
+These results predate the removal of the hosted CodeQL, Scorecard and dependency review workflows.
 
 - **CodeQL `py/log-injection` (medium), `api.py`.** The 503 log line included the backend name from the request body. Only known backend names reach that line, but the code now logs `unknown` for anything that is not a registered backend, so no caller text reaches the logs. Fixed after v0.1.0.
 - **CodeQL `py/side-effect-in-assert`, one unit test.** The call under test now runs before the `assert`. Fixed after v0.1.0.
 - **CodeQL `py/ineffectual-statement` (note, 9).** These are the `...` bodies of `typing.Protocol` methods in `ports.py`, `auth.py` and `api.py`, which is the standard way to declare a protocol. Dismissed as false positives.
-- **Scorecard.** Open checks are about repository settings and age, not code: required approving reviews (left off on purpose for a one-maintainer repository; branch protection is otherwise in place, see [best-practices-audit.md](../best-practices-audit.md)), "Maintained" (the repository is younger than 90 days), the OpenSSF Best Practices badge, fuzzing (not planned for a lab), and SAST coverage of older commits (CodeQL runs on every commit from now on).
+- **Scorecard.** Open checks are about repository settings and age, not code: required approving reviews (left off on purpose for a one-maintainer repository; branch protection is otherwise in place, see [best-practices-audit.md](../best-practices-audit.md)), "Maintained" (the repository is younger than 90 days), the OpenSSF Best Practices badge, fuzzing (not planned for a lab), and SAST coverage of older commits.
 - **Dependency review** needs the repository's dependency graph, which was turned on (with Dependabot alerts) for this release.
 
 ## How to reproduce

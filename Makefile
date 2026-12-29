@@ -2,6 +2,7 @@
 # Add PROFILE=neptune-local to also run the Floci Neptune emulator and the neptune-local backend.
 SHELL := /bin/bash
 UV ?= uv
+UV_RUN := $(UV) run --locked
 COMPOSE ?= docker compose
 PROFILE ?=
 
@@ -18,6 +19,7 @@ PROFILE_ARGS := $(if $(PROFILE),--profile $(PROFILE))
 UNIT_COV_MIN ?= 78
 COV_MIN ?= 88
 TRIVY_SEVERITY ?= HIGH,CRITICAL
+TRIVY_IMAGE_FLAGS := --quiet --scanners vuln --ignore-unfixed --severity $(TRIVY_SEVERITY) --format table
 PIP_AUDIT_VERSION := 2.10.1
 
 .DEFAULT_GOAL := help
@@ -39,61 +41,61 @@ ifeq ($(PROFILE),neptune-local)
 endif
 	$(COMPOSE) $(PROFILE_ARGS) up -d --wait
 ifeq ($(PROFILE),neptune-local)
-	$(UV) run parity neptune-local up
+	$(UV_RUN) parity neptune-local up
 endif
 
 down: ## Stop the stack, including any Floci Neptune cluster (keeps the Neo4j volume)
-	-@$(COMPOSE) --profile neptune-local ps --status running --services 2>/dev/null | grep -qx floci && $(UV) run parity neptune-local down || true
+	-@$(COMPOSE) --profile neptune-local ps --status running --services 2>/dev/null | grep -qx floci && $(UV_RUN) parity neptune-local down || true
 	$(COMPOSE) --profile neptune-local --profile api down
 
 reset: ## Stop the stack and delete its volumes
-	-@$(COMPOSE) --profile neptune-local ps --status running --services 2>/dev/null | grep -qx floci && $(UV) run parity neptune-local down || true
+	-@$(COMPOSE) --profile neptune-local ps --status running --services 2>/dev/null | grep -qx floci && $(UV_RUN) parity neptune-local down || true
 	$(COMPOSE) --profile neptune-local --profile api down -v
 
 seed: ## Load the synthetic graph into every enabled backend
-	$(UV) run parity seed
+	$(UV_RUN) parity seed
 
 check: ## Classify every question against Neptune openCypher limits
-	$(UV) run parity check
+	$(UV_RUN) parity check
 
 backends: ## List the registered backends and which are enabled
-	$(UV) run parity backends
+	$(UV_RUN) parity backends
 
 lint: ## Lint, format check and strict types
-	$(UV) run ruff check .
-	$(UV) run ruff format --check .
-	$(UV) run mypy
+	$(UV_RUN) ruff check .
+	$(UV_RUN) ruff format --check .
+	$(UV_RUN) mypy
 
 fmt: ## Format and auto-fix
-	$(UV) run ruff format .
-	$(UV) run ruff check --fix .
+	$(UV_RUN) ruff format .
+	$(UV_RUN) ruff check --fix .
 
 unit: ## Unit and offline contract tests (no Docker), with a coverage gate
-	$(UV) run pytest -m "not integration" --cov-fail-under=$(UNIT_COV_MIN)
+	$(UV_RUN) pytest -m "not integration" --cov-fail-under=$(UNIT_COV_MIN)
 
 integration: ## Integration and live contract tests (needs make up and make seed)
-	$(UV) run pytest -m integration
+	$(UV_RUN) pytest -m integration
 
 test: ## All tests (needs make up and make seed), with a coverage gate
-	$(UV) run pytest --cov-fail-under=$(COV_MIN) --cov-report=xml
+	$(UV_RUN) pytest --cov-fail-under=$(COV_MIN) --cov-report=xml
 
 report: ## Run the parity matrix and write results/$(REPORT_STEM).{json,md}
-	$(UV) run parity report --stem $(REPORT_STEM)
+	$(UV_RUN) parity report --stem $(REPORT_STEM)
 
 pivot: ## Run the retrieval-pivot probe (raw leak vs. after the access layer) and write results/$(PIVOT_STEM).json
-	$(UV) run parity pivot --stem $(PIVOT_STEM)
+	$(UV_RUN) parity pivot --stem $(PIVOT_STEM)
 
 audit-verify: ## Check the audit log hash chain
-	$(UV) run parity audit-verify
+	$(UV_RUN) parity audit-verify
 
 serve: ## Serve the HTTP API on 127.0.0.1:8090
-	$(UV) run parity serve
+	$(UV_RUN) parity serve
 
 config: ## Print the effective settings (secrets masked)
-	$(UV) run parity config
+	$(UV_RUN) parity config
 
 api-smoke: ## Check a running API (make serve or make api-up): allowed user, user with no groups, no token
-	$(UV) run parity api-smoke --url $(or $(API_URL),http://127.0.0.1:8090)
+	$(UV_RUN) parity api-smoke --url $(or $(API_URL),http://127.0.0.1:8090)
 
 e2e: ## The whole flow on a fresh stack: env, up, seed, lint, test, report, pivot, audit-verify, API smoke, down
 	PROFILE=$(PROFILE) bash scripts/e2e.sh
@@ -117,10 +119,12 @@ sbom: ## Write a CycloneDX SBOM of the project to var/sbom.cdx.json (needs syft)
 	syft dir:. --exclude ./.venv --exclude ./var -o cyclonedx-json=var/sbom.cdx.json -q
 	@echo "wrote var/sbom.cdx.json"
 
-scan-images: ## Scan the pinned images and the API image for fixable HIGH and CRITICAL CVEs (needs trivy)
-	@for img in $$(grep -hoE 'image: [^ ]+@sha256:[a-f0-9]+' docker-compose.yml | cut -d' ' -f2) parity-lab/api:local; do \
-	  echo "== $$img"; trivy image --quiet --scanners vuln --ignore-unfixed --severity $(TRIVY_SEVERITY) --format table "$$img" || exit 1; \
+scan-images: ## Report upstream image CVEs and fail on fixable HIGH or CRITICAL API image findings (needs trivy)
+	@for img in $$(grep -hoE 'image: [^ ]+@sha256:[a-f0-9]+' docker-compose.yml | cut -d' ' -f2); do \
+	  echo "== $$img"; trivy image $(TRIVY_IMAGE_FLAGS) --exit-code 0 "$$img" || exit $$?; \
 	done
+	@echo "== parity-lab/api:local"
+	trivy image $(TRIVY_IMAGE_FLAGS) --exit-code 1 parity-lab/api:local
 
 secrets-scan: ## Scan git history plus staged and unstaged changes for secrets (needs gitleaks; .env is gitignored)
 	gitleaks git --redact --no-banner .
