@@ -16,6 +16,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- Close the Gremlin HTTP session and event loop on failed WebSocket handshakes, including the last retry. This prevents cleanup warnings when a server is unreachable.
 - Local commands enforce `uv.lock`. The image scan now fails on fixable HIGH or CRITICAL findings in every runtime image. Updated Keycloak and patched Neo4j, Gremlin and Floci. Both local graph profiles share the same Gremlin 3.8.1 build.
 - The end-to-end run requires the stack to be reachable, and the settings test supports custom Keycloak ports. Neptune-local reports identify the pinned Floci 2.7.0 image.
 - The README results table now shows 89.55 percent coverage for `PROFILE=neptune-local`, matching `docs/results.md` and the `coverage.xml` uploaded by the CI end-to-end job.

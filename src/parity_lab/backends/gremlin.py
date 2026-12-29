@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import aiohttp
+from gremlin_python.driver.aiohttp.transport import AiohttpTransport
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.process.anonymous_traversal import traversal
 from gremlin_python.process.graph_traversal import __
@@ -22,6 +23,19 @@ from parity_lab.resilience import retry_call
 HeaderProvider = Callable[[], dict[str, str]]
 # Network-level failures worth a retry on idempotent work. Server-side query errors are not retried.
 TRANSIENT: tuple[type[BaseException], ...] = (OSError, aiohttp.ClientError)
+
+
+class _GremlinTransport(AiohttpTransport):  # type: ignore[misc]  # gremlinpython is untyped
+    """Close a failed WebSocket handshake before the driver loses the transport."""
+
+    def connect(self, url: str, headers: Mapping[str, str] | list[tuple[str, str]] | None = None) -> None:
+        try:
+            super().connect(url, headers)
+        except BaseException:
+            # The driver only closes initialized connections. A failed handshake
+            # already owns a session and loop, so release both before retrying.
+            self.close()
+            raise
 
 
 class GremlinAdapter:
@@ -52,7 +66,7 @@ class GremlinAdapter:
     def _connect(self) -> Any:
         headers = self._headers() if self._headers else None
         url = self._url() if callable(self._url) else self._url
-        return DriverRemoteConnection(url, "g", headers=headers)
+        return DriverRemoteConnection(url, "g", headers=headers, transport_factory=_GremlinTransport)
 
     def _g(self) -> Any:
         if self._connection is None:
