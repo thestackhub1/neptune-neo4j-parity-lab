@@ -17,7 +17,7 @@ The local profiles run on your laptop with Docker. [Phase 2](docs/neptune-phase2
 - **A parity report.** `results/parity-report.md` and `.json` compare every question, for every demo user, on every backend that can run it.
 - **A hardened HTTP API.** `/livez` and `/readyz`, one JSON error shape, request IDs in every log line, per-user rate limiting, timeouts and retries, graceful shutdown, and a non-root, read-only container image ([ADR 0012](docs/adr/0012-api-runtime-hardening.md)).
 - **Tests, run locally.** Unit tests need no Docker. `make e2e` runs the whole flow on the real stack, for both profiles, on your machine, with coverage gates. There is no hosted CI; the checks run locally.
-- **Supply-chain checks, run locally.** `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy) and `make sbom` (CycloneDX), plus pre-commit hooks. Dependency pins are maintained manually, and every image is pinned by digest ([ADR 0011](docs/adr/0011-supply-chain-and-ci-gates.md), [scan findings](docs/security/scan-findings.md)).
+- **Supply-chain checks, run locally.** `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy on all five runtime images) and `make sbom` (CycloneDX), plus pre-commit hooks. Dependency pins are maintained manually, and the upstream images are pinned by digest in Compose or the service Dockerfiles ([ADR 0011](docs/adr/0011-supply-chain-and-ci-gates.md), [scan findings](docs/security/scan-findings.md)).
 - **Decision records** in [`docs/adr`](docs/adr) and opt-in tooling for [Phase 2 on Amazon Neptune Database](docs/neptune-phase2.md).
 
 ## Quick start

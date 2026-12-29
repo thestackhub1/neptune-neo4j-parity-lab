@@ -20,7 +20,7 @@ Run these locally before you open a pull request. Nothing runs them on GitHub:
 - `make lint`: ruff (lint and format) and strict mypy.
 - `make unit`: unit and offline contract tests, coverage at least 78 percent.
 - `make e2e` and `make e2e PROFILE=neptune-local`: the full suite with coverage at least 88 percent, the parity report, the pivot probe, the audit chain check and an API smoke test.
-- The API container is built, scanned with Trivy (fixable HIGH or CRITICAL findings fail the build) and smoke tested.
+- Run `make scan-images` for every runtime image. Any fixable HIGH or CRITICAL finding fails the check. Smoke test the API container as well.
 - Security scans: `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy) and `make sbom` (CycloneDX).
 
 Before you push: `make lint unit`, and `make audit-deps secrets-scan` if you changed dependencies.
@@ -31,7 +31,7 @@ Before you push: `make lint unit`, and `make audit-deps secrets-scan` if you cha
 - New Neptune checker rules need a link to the AWS page that documents the limit.
 - New questions must take `$docs` and filter every hop, and should get a Gremlin form in `src/parity_lab/backends/gremlin_forms.py` or a clear reason why there is none.
 - New backends: add a module under `src/parity_lab/backends/` that exposes a `BackendSpec`, add one line to `[project.entry-points."parity_lab.backends"]` in `pyproject.toml`, and make it pass the contract suite in `tests/contract/` (subclass `BackendContract`). Do not edit the service, parity runner, CLI or API for a new backend.
-- New container images must be pinned by digest.
+- Pin every external image by digest. Include new runtimes in the Compose image check.
 - Never commit secrets, real company data or personal data. The seed data is made up on purpose.
 - Record decisions that change the design as a new ADR in `docs/adr`, and add a line to `CHANGELOG.md` under "Unreleased".
 

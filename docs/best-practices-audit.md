@@ -9,7 +9,7 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 | Scheduled dependency updates | none | dependency pins are maintained manually | Removed by design |
 | CodeQL | none | removed with the hosted workflows; static checks run locally (ruff, strict mypy) | Removed by design |
 | Secret scanning | none | gitleaks on the full history as a pre-commit hook and with `make secrets-scan` | Fixed |
-| Image scanning | none | Trivy: the API image is gated on fixable HIGH and CRITICAL; the pinned third-party images are reported only (`make scan-images`; [findings](security/scan-findings.md)) | Fixed |
+| Image scanning | none | Trivy gates every runtime image on fixable HIGH and CRITICAL findings (`make scan-images`, [results](security/scan-findings.md)) | Fixed |
 | Python dependency audit | none | pip-audit on the hashed export of `uv.lock` (`make audit-deps`) | Fixed |
 | SBOM | none | CycloneDX SBOM with `make sbom` (needs syft) | Fixed |
 | GitHub Actions workflows | tags, default token rights | hosted workflows removed | Removed by design |
@@ -69,7 +69,7 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 ## Deferred, with reasons
 
 - **OpenTelemetry tracing.** See above and ADR 0012.
-- **Upstream image CVEs.** The Neo4j, Gremlin Server and Keycloak images still carry HIGH findings in bundled libraries. On 2026-12-06 the latest official digests were checked on each version line: Neo4j 2026.10.2-community-trixie, Keycloak 26.8.2 (the 26.8.2-3 rebuild shares the same digest) and Gremlin Server 3.8.1 matched the pins used for that scan. Gremlin Server stays on 3.8.1 because that is the TinkerPop line of Neptune 1.5. Reported by the local scan and listed in [security/scan-findings.md](security/scan-findings.md).
+- **Upstream image CVEs.** Resolved for the configured severity threshold on 2026-12-29. See the [runtime comparison](security/scan-findings.md) for package versions and follow-up checks.
 - **Real AWS (phase 2).** Deferred at the time of this audit pending approval and a budget. On 2026-12-29, the [live Neptune run](results.md#live-amazon-neptune-database) matched all 343 comparisons. The temporary lab was removed the same day.
 - **LocalStack.** Its Neptune emulation needs a paid plan, so Floci is used instead ([ADR 0008](adr/0008-floci-for-local-neptune.md)).
 - **Signed container images and releases (cosign, SLSA provenance).** The API image is built locally for scanning and smoke tests only; it is not published, so there is nothing to sign yet.

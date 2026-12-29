@@ -1,8 +1,39 @@
-# Gremlin Server for the Floci Neptune emulator, with string (ANY) IDs like Neptune.
-FROM tinkerpop/gremlin-server:3.8.1@sha256:d7b23b4b6773a521cb70cf82c68584a6c68e35019c1357ab4c9371c4e843d651
-COPY tinkergraph-empty.properties /opt/gremlin-server/conf/tinkergraph-empty.properties
-# Pull Alpine security fixes released after the upstream image was built. The bundled Java libraries are upstream's
-# (see docs/security/scan-findings.md); the server runs locally only, behind the Floci proxy on 127.0.0.1.
+# Share the same Neptune-compatible server between Compose and Floci.
+FROM tinkerpop/gremlin-server:3.8.1@sha256:d7b23b4b6773a521cb70cf82c68584a6c68e35019c1357ab4c9371c4e843d651 AS vendor
+
+FROM maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS libraries
+WORKDIR /build
+# Jackson is relocated inside gremlin-shaded. Rebuild it with the original Apache
+# recipe, package relocations, notices and licenses from the pinned distribution.
+COPY --from=vendor /opt/gremlin-server/lib/gremlin-shaded-3.8.1.jar upstream.jar
+COPY gremlin-shaded.sed .
+RUN jar xf upstream.jar META-INF/maven/org.apache.tinkerpop/gremlin-shaded/pom.xml \
+        META-INF/licenses META-INF/LICENSE META-INF/NOTICE \
+    && cp META-INF/maven/org.apache.tinkerpop/gremlin-shaded/pom.xml pom.xml \
+    && mkdir -p src/main/static /patched \
+    && mv META-INF/licenses META-INF/LICENSE META-INF/NOTICE src/main/static/ \
+    && rm -r META-INF upstream.jar \
+    && grep -q '<version>2.15.2</version>' pom.xml \
+    && sed -i -f gremlin-shaded.sed pom.xml \
+    && rm gremlin-shaded.sed \
+    && mvn -B -ntp package \
+    && cp target/gremlin-shaded-3.8.1.jar /patched/
+
+COPY jars.sha256 .
+RUN cd /patched && while read -r hash file; do \
+        case "$file" in \
+            netty-*) path="io/netty/${file%-4.1.142.Final*}/4.1.142.Final" ;; \
+            commons-beanutils-*) path=commons-beanutils/commons-beanutils/1.11.0 ;; \
+            *) exit 1 ;; \
+        esac; \
+        curl --fail --silent --show-error --retry 3 -o "$file" \
+            "https://repo.maven.apache.org/maven2/$path/$file" || exit 1; \
+    done < /build/jars.sha256 && sha256sum -c /build/jars.sha256
+
+FROM vendor
 USER root
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache \
+    && rm lib/commons-beanutils-1.9.4.jar lib/netty-*-4.1.125.Final*.jar lib/gremlin-shaded-3.8.1.jar
+COPY --from=libraries /patched/ /opt/gremlin-server/lib/
+COPY tinkergraph-empty.properties /opt/gremlin-server/conf/tinkergraph-empty.properties
 USER gremlin
