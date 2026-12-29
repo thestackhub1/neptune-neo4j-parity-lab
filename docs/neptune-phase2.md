@@ -2,6 +2,17 @@
 
 Run this check from an existing runner that can reach a private Neptune writer. The input data is the lab's synthetic seed. The Neo4j reference and Keycloak run in Docker on the same runner. Terraform and cloud data access use the intended AWS account and temporary credentials.
 
+## Live run on 2026-12-29
+
+All **343 comparisons** matched Neo4j 2026.10.2, including 96 refusals. The [results](results.md#live-amazon-neptune-database) explain the matrix and the query forms the parser rejected. See the [report](../results/parity-report-neptune.md), [case data](../results/parity-report-neptune.json) and [engine evidence](../results/phase2-evidence.json).
+
+- **Workload.** We ran [commit 60459f7](https://github.com/thestackhub1/neptune-neo4j-parity-lab/commit/60459f7fceb8f6d285c439c37d3c5f303078d5df) with Python 3.12.16, seven Keycloak users and a synthetic graph. The validation command took 36.923 seconds, including the checks around the queries. The report records individual application timings.
+- **Writer.** One private, encrypted Neptune Standard `db.t4g.medium` in `us-east-1` reported `1.5.0.1.R1`, `tinkerpop-3.8.1` and openCypher `Neptune-9.0.20190305-1.0`. The [AWS release notes](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.5.0.1.html) list `Neptune-9.0.20190305-1.1` for openCypher. The report records the writer's own status response.
+- **Runner.** A temporary `t3.large` with a 30 GB gp3 volume ran Neo4j and Keycloak in Docker. During cold start, we raised the Neo4j container memory limit from 1,280 MiB to 2 GiB after an out-of-memory restart and enabled Unlimited CPU credits on the runner. Allow for surplus credits when estimating cost.
+- **Access.** The initial Gremlin seed received HTTP 403. We verified that the graph was still empty, applied the [seed policy](../infra/terraform/README.md) to the disposable cluster and allowed IAM to propagate. We removed both mutation permissions before running the comparisons. The application audit chain verified all 469 entries.
+- **Time and cleanup.** Setup started at 07:43:10 UTC. Terraform finished at 08:14:13 UTC, after 31 minutes and 3 seconds. Both Terraform states were empty. AWS confirmed that the writer, cluster, snapshots, runner volume, temporary network and runner IAM resources were gone and the runner had terminated.
+- **Estimated cost.** Prorating compute, IPv4 and storage over the full window gives about $0.096. CloudWatch showed 86,470 volume I/Os at the time of the check, about $0.017. Allowing roughly $0.005 for the observed surplus credit balance gives about **$0.12** before transfer and tax. Metrics can arrive late. The final billed amount was unavailable at teardown.
+
 ## Cost and preflight
 
 One Neptune Standard `db.t4g.medium` writer in N. Virginia costs $0.093 per hour. For four hours, compute is $0.372 and an initial 10 GB of storage adds about $0.006 using a 730-hour month. I/O is $0.20 per million requests. These figures exclude runner costs, surplus CPU credits, transfer, and tax. Budget for provisioning and teardown, and use the AWS bill for the actual cost of the session. [Neptune rate card](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/current/us-east-1/index.json) · [Storage allocation](https://docs.aws.amazon.com/neptune/latest/userguide/storage.html)
@@ -27,7 +38,7 @@ PARITY_BASELINE_BACKEND=neptune-gremlin PARITY_NEPTUNE_SEED_EMPTY=true \
   uv run --locked parity --backends neptune-gremlin seed
 ```
 
-When Terraform runs on a different machine, set `PARITY_NEPTUNE_ENDPOINT` on the runner using the Terraform output. The loader requires an explicitly enabled seed operation and an empty graph. If seeding is interrupted, replace the disposable cluster before retrying. Use the cluster-scoped read/write role only to seed. Switch to the cluster-scoped read and engine-status role for validation. The local Docker baseline must be seeded separately with `make seed`. [Neptune IAM data actions](https://docs.aws.amazon.com/neptune/latest/userguide/iam-dp-actions.html)
+When Terraform runs on a different machine, set `PARITY_NEPTUNE_ENDPOINT` on the runner using the Terraform output. The loader requires an explicitly enabled seed operation and an empty graph. If seeding fails, confirm that the graph is empty before retrying. Replace the disposable cluster if any vertices were written or you cannot verify the count. Give the runner the [cluster-scoped seed permissions](../infra/terraform/README.md) only for loading. Remove both `WriteDataViaQuery` and `DeleteDataViaQuery` before validation. Keep only `ReadDataViaQuery` and `GetEngineStatus` for the comparison. The local Docker baseline must be seeded separately with `make seed`. [Neptune IAM data actions](https://docs.aws.amazon.com/neptune/latest/userguide/iam-dp-actions.html)
 
 ## Run and read the report
 
