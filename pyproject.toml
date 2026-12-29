@@ -1,11 +1,11 @@
 [project]
 name = "neptune-neo4j-parity-lab"
 version = "0.1.1"
-description = "A local lab that runs the same access-scoped document-graph questions on Neo4j and a Neptune-shaped Gremlin backend, and reports what ports."
+description = "Compare access-controlled graph queries, answers and citations across Neo4j and Amazon Neptune Database using openCypher and Gremlin."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Santosh Shinde" }]
+authors = [{ name = "Arti Shinde" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3==1.45.2",
