@@ -48,6 +48,6 @@ First tagged release: the complete phase-1 proof of concept, run locally end to 
 - Fail-fast settings validation with masked output.
 - Docs: results, threat model, runbook, scan findings, ADRs 0001 to 0012, real terminal recordings (VHS) and Neo4j Browser screenshots.
 
-[Unreleased]: https://github.com/santoshshinde2012/neptune-neo4j-parity-lab/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/santoshshinde2012/neptune-neo4j-parity-lab/releases/tag/v0.1.1
-[0.1.0]: https://github.com/santoshshinde2012/neptune-neo4j-parity-lab/releases/tag/v0.1.0
+[Unreleased]: https://github.com/thestackhub1/neptune-neo4j-parity-lab/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/thestackhub1/neptune-neo4j-parity-lab/releases/tag/v0.1.1
+[0.1.0]: https://github.com/thestackhub1/neptune-neo4j-parity-lab/releases/tag/v0.1.0

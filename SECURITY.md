@@ -10,7 +10,7 @@ Only the latest release and `main` get fixes.
 
 ## Reporting a problem
 
-Please do not open a public issue for a security problem. Use GitHub's [private vulnerability reporting](https://github.com/santoshshinde2012/neptune-neo4j-parity-lab/security/advisories/new) on this repository (Security tab, "Report a vulnerability"). I aim to acknowledge reports within 5 working days and to agree on a fix and disclosure date with you.
+Please do not open a public issue for a security problem. Use GitHub's [private vulnerability reporting](https://github.com/thestackhub1/neptune-neo4j-parity-lab/security/advisories/new) on this repository (Security tab, "Report a vulnerability"). I aim to acknowledge reports within 5 working days and to agree on a fix and disclosure date with you.
 
 ## Practices in this repo
 

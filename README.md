@@ -25,7 +25,7 @@ Everything runs on your laptop with Docker. All data is synthetic.
 You need Docker (with Compose v2), [uv](https://docs.astral.sh/uv/), GNU Make and Python 3.12 (uv can install it).
 
 ```bash
-git clone https://github.com/santoshshinde2012/neptune-neo4j-parity-lab.git
+git clone https://github.com/thestackhub1/neptune-neo4j-parity-lab.git
 cd neptune-neo4j-parity-lab
 uv sync
 make env           # writes .env with random local passwords (once; gitignored)
