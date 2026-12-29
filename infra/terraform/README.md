@@ -75,7 +75,7 @@ After seeding, remove both mutation actions. Run the comparison with only `GetEn
 }
 ```
 
-Use the writer endpoint and port for the [Phase 2 parity checks](../../docs/results.md#phase-2-plan).
+Use the writer endpoint and port for the [Phase 2 parity checks](../../docs/results.md#live-amazon-neptune-database).
 
 ## Teardown
 
