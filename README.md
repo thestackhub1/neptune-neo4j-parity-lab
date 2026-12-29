@@ -4,7 +4,7 @@ Can a graph application move from Neo4j to Amazon Neptune Database and still giv
 
 This lab tests **18 questions across seven user accounts** on a synthetic supply chain graph. Run the portability checker without Docker, compare backends locally, or reproduce the live comparison on a private Neptune writer.
 
-[Quick start](#quick-start) · [Live results](#live-results) · [Architecture](#architecture) · [Query catalog](#query-catalog) · [Local checks](#local-checks) · [Documentation](#documentation)
+[Quick start](#quick-start) · [Live results](#live-results) · [Local results](#local-results) · [Architecture](#architecture) · [Query catalog](#query-catalog) · [Local checks](#local-checks) · [Documentation](#documentation)
 
 ## Live results
 
@@ -19,6 +19,18 @@ This lab tests **18 questions across seven user accounts** on a synthetic supply
 **Why 343?** Only Gremlin implements the shortest-path question (Q11) on Neptune. The vector search question (Q13) has no Neptune implementation in this lab. Unsupported combinations are excluded. The run measures correctness on this dataset. Production latency and throughput need separate tests.
 
 [Full report](results/parity-report-neptune.md) · [Case data](results/parity-report-neptune.json) · [Engine and access checks](results/phase2-evidence.json) · [Method and limitations](docs/results.md#live-amazon-neptune-database)
+
+## Local results
+
+The [December 29, 2026 test run](https://github.com/thestackhub1/neptune-neo4j-parity-lab/pull/31) finished with **zero warnings**. The default stack skips 15 tests that require the Neptune emulator.
+
+| Suite | Passed | Skipped | Coverage | Parity matches | Refusals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Offline | 166 | 0 | 80.78% | — | — |
+| Default stack | 222 | 15 | 88.86% | [161/161](results/parity-report.json) | 42 |
+| Neptune emulator | 237 | 0 | 88.98% | [280/280](results/parity-report-neptune-local.json) | 78 |
+
+The emulator run includes the 161 default comparisons and adds 119. The match totals include cases where both backends refused the request. See [local checks](#local-checks) to reproduce these results.
 
 ## Quick start
 
@@ -210,7 +222,7 @@ make e2e
 make e2e PROFILE=neptune-local
 ```
 
-The [December 29 runtime update](https://github.com/thestackhub1/neptune-neo4j-parity-lab/pull/28) passed 165 offline tests. The default run passed 221 tests and skipped 15 emulator tests. The emulator run passed all 236. The [December 6 snapshots](docs/results.md#the-short-answer) preserve the original local test counts and coverage.
+For earlier test counts and coverage, see the [December 6 snapshots](docs/results.md#the-short-answer).
 
 ## Documentation
 
