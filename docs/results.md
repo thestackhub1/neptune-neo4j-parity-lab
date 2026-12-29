@@ -1,6 +1,6 @@
 # Proof of concept results
 
-This page records what the lab showed when it was run end to end on a developer Mac. The final numbers come from `make e2e` and `make e2e PROFILE=neptune-local` on 2026-12-06, each on a fresh stack; both were repeated from a fresh `git clone` of main on 2026-12-06 (after the Dependabot merges of uv 0.13.13 and the rebuilt Neo4j 2026.10.2 image). The pictures in [`docs/images/`](images/) are real terminal recordings and browser screenshots of the running lab (see [Snapshots](#snapshots)).
+[Phase 2 on a live Neptune writer](#live-amazon-neptune-database) matched **343 of 343** supported comparisons on 2026-12-29. The tables below record the earlier local runs on a developer Mac. The local numbers come from `make e2e` and `make e2e PROFILE=neptune-local` on 2026-12-06, each on a fresh stack; both were repeated from a fresh `git clone` of main on 2026-12-06 (after the Dependabot merges of uv 0.13.13 and the rebuilt Neo4j 2026.10.2 image). The pictures in [`docs/images/`](images/) are real terminal recordings and browser screenshots of the running lab (see [Snapshots](#snapshots)).
 
 > Local results are Neptune-shaped, not Neptune. The Gremlin backends run Apache TinkerPop Gremlin Server with TinkerGraph (directly, or behind the Floci Neptune emulator), and the Neptune-ready openCypher text runs on Neo4j. The checker encodes documented Neptune limits but cannot prove that a query runs on Neptune. No timing here is a Neptune benchmark.
 
@@ -152,24 +152,33 @@ The terminal pictures are real terminal recordings made with [VHS](https://githu
 | [`neo4j-browser-graph.png`](images/neo4j-browser-graph.png) | Neo4j Browser: the seeded graph, zoomed to fit (32 nodes, 57 relationships, groups hidden) |
 | [`neo4j-browser-pivot-path.png`](images/neo4j-browser-pivot-path.png) | Neo4j Browser: the pivot paths out of passage D-001-P1, all 7 nodes, with captions |
 
-## Known gaps
+## Known gaps in the local profiles
 
-- **Not Neptune.** No query here ran on a real Neptune cluster. Floci emulates the management API and the SigV4 handshake, but it does not check signatures, serve TLS, serve the `neptunedata` API, or serve openCypher over HTTPS. See [local-neptune-options.md](local-neptune-options.md).
-- **openCypher is checked, not run, on Neptune.** The Neptune-ready openCypher text runs on Neo4j. Neo4j accepts things Neptune rejects, so a match there shows the rewrite gives the right answer, not that Neptune accepts it.
-- **Undocumented features.** We found no AWS text that lists or rejects EXISTS, COUNT and COLLECT subqueries, or UNION inside a `CALL { ... }` subquery. The lab avoids both in its Neptune forms.
+- **Local emulation.** Neither local profile uses a real Neptune cluster. Floci emulates the management API and the SigV4 handshake, but it does not check signatures, serve TLS, serve the `neptunedata` API, or serve openCypher over HTTPS. See [local-neptune-options.md](local-neptune-options.md).
+- **Local openCypher.** Both local profiles run the Neptune-ready openCypher text on Neo4j. Neo4j accepts things Neptune rejects, so a match there shows the rewrite gives the right answer, not that Neptune accepts it.
+- **Undocumented features.** We found no AWS text that lists or rejects EXISTS, COUNT and COLLECT subqueries, or UNION inside a `CALL { ... }` subquery. The lab uses rewrites for both. See the live parser probes below.
 - **Timing.** Small synthetic graph, single laptop, warm caches. Not a benchmark.
 - **Vector search (Q13)** has no local Neptune form.
 - **Scanner findings in third-party images** are reported, not fixed; see [security/scan-findings.md](security/scan-findings.md).
 
-## Phase 2 plan
+## Live Amazon Neptune Database
 
-Phase 2 is a short, time-boxed check on a real Neptune Database cluster (engine 1.5.0.1, smallest instance, IAM auth on, private subnet), using the disabled Terraform stub in [`infra/terraform`](../infra/terraform). It should answer the questions a local lab cannot:
+On 2026-12-29, we compared the same synthetic dataset on Neo4j 2026.10.2 and an IAM-authenticated Neptune Database writer running `1.5.0.1.R1`. Each comparison covers one question, one Keycloak user and one Neptune transport. All **343 distinct comparisons** matched, including 96 cases where access was refused. There were no query errors.
 
-1. **UNION inside CALL.** Run `CALL { WITH x MATCH ... RETURN ... UNION MATCH ... RETURN ... } RETURN ...` (read-only, no scope clause). If Neptune accepts it, Q10 can keep its UNION shape and only lose the scope clause; if not, keep the UNWIND rewrite. Record the error text either way.
-2. **EXISTS, COUNT and COLLECT subqueries.** Run the Q09 baseline form and record whether Neptune accepts it, so NEP011 can say "supported" or "rejected" instead of "not documented".
-3. **Every Neptune-ready form.** Run all `neo4j-opencypher` rewrites over HTTPS `/openCypher` and Bolt, and every Gremlin form over `wss://` with real IAM signing. Compare answers with the local baseline using the same parity runner (a `neptune` backend that reuses the `neptune-local` adapter with TLS and real credentials).
-4. **Access control end to end.** Repeat the pivot probe and the refusal checks against the cluster. Confirm an unsigned connection is refused.
-5. **Release-note checks.** Confirm the engine version and the openCypher version string, and settle the 1.4.7.1 date that differs between two AWS tables.
-6. **Basic latency and cost.** Record p50 and p95 for each question and the cost of the session, then tear everything down the same day.
+| Transport | Questions × users | Matched |
+| --- | ---: | ---: |
+| Gremlin over secure WebSocket | 17 × 7 | 119/119 |
+| openCypher over HTTPS | 16 × 7 | 112/112 |
+| openCypher over Bolt | 16 × 7 | 112/112 |
 
-The exit criteria stay the same as phase 1: every case matches the baseline, no denied citation survives, and every "blocked" or "rewrite" result has a Neptune error message or an AWS source next to it.
+The catalog has 18 questions. Only Gremlin covers Q11 on Neptune. Q13 uses a vector procedure with no Neptune Database implementation in the lab. The totals exclude unsupported combinations.
+
+### What the writer accepted
+
+- **Q09.** The original query and the individual `EXISTS`, `COUNT` and `COLLECT` subquery probes each returned `MalformedQueryException`. The rewritten query matched on both openCypher transports.
+- **Q10.** The `CALL { ... UNION ... }` probe without a scope clause returned seven rows. This establishes parser acceptance for that form. The parity matrix exercised the existing rewrite.
+- **Authorization.** The unsigned Gremlin connection received HTTP 403. Across 21 retrieval checks, the unfiltered queries returned 24 rows citing a denied document. Zero denied citations remained after filtering. The application audit chain verified all 469 entries.
+
+The [report](../results/parity-report-neptune.md) includes per-question p50 and p95 application times, including authorization reads and network round trips. This small synthetic run tests correctness. It cannot predict production throughput or latency.
+
+[Case results](../results/parity-report-neptune.json) · [Writer status, parser responses and access checks](../results/phase2-evidence.json) · [Run setup, costs and cleanup](neptune-phase2.md)

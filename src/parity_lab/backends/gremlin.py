@@ -98,16 +98,21 @@ class GremlinAdapter:
     def supports(self, question: Question) -> bool:
         return question.id in self._forms
 
+    def _prepare_seed(self, g: Any) -> None:
+        g.V().drop().iterate()
+
+    def _seed_id(self, step: Any, graph_id: str) -> Any:
+        return step.property(T.id, graph_id)
+
     def load(self, seed: Seed) -> None:
         g = self._g()
         try:
-            g.V().drop().iterate()
+            self._prepare_seed(g)
             for grp in seed.groups:
-                g.add_v("Group").property(T.id, grp.id).property("name", grp.name).iterate()
+                self._seed_id(g.add_v("Group"), grp.id).property("name", grp.name).iterate()
             for d in seed.documents:
                 (
-                    g.add_v("Document")
-                    .property(T.id, d.id)
+                    self._seed_id(g.add_v("Document"), d.id)
                     .property("title", d.title)
                     .property("owner", d.owner)
                     .property("region", d.region)
@@ -116,14 +121,14 @@ class GremlinAdapter:
                 )
             # Embeddings are not loaded: vector search is out of scope for Neptune Database.
             for p in seed.passages:
-                g.add_v("Passage").property(T.id, p.id).property("page", p.page).property("text", p.text).iterate()
+                self._seed_id(g.add_v("Passage"), p.id).property("page", p.page).property("text", p.text).iterate()
             for e in seed.entities:
-                g.add_v("Entity").property(T.id, e.id).property("name", e.name).property("kind", e.kind).iterate()
+                self._seed_id(g.add_v("Entity"), e.id).property("name", e.name).property("kind", e.kind).iterate()
             for c in seed.communities:
-                g.add_v("Community").property(T.id, c.id).property("name", c.name).iterate()
+                self._seed_id(g.add_v("Community"), c.id).property("name", c.name).iterate()
 
             def edge(label: str, source: str, target: str, edge_id: str, **props: Any) -> None:
-                t = g.V(source).add_e(label).to(__.V(target)).property(T.id, edge_id)
+                t = self._seed_id(g.V(source).add_e(label).to(__.V(target)), edge_id)
                 for key, value in props.items():
                     t = t.property(key, value)
                 t.iterate()

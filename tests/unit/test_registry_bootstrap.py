@@ -16,7 +16,16 @@ from parity_lab.bootstrap import build_container
 from parity_lab.config import Settings
 from parity_lab.ports import GraphBackend
 
-BUILT_INS = {"neo4j", "neo4j-opencypher", "gremlin", "neptune-local", "memory"}
+BUILT_INS = {
+    "neo4j",
+    "neo4j-opencypher",
+    "gremlin",
+    "neptune-local",
+    "memory",
+    "neptune-gremlin",
+    "neptune-opencypher",
+    "neptune-bolt",
+}
 
 
 def settings(tmp_path: Path, **extra: str) -> Settings:
@@ -29,6 +38,9 @@ def test_discovery_finds_every_built_in_backend() -> None:
     assert registry.spec("neo4j-opencypher").compare == "rewrite"
     assert registry.spec("neo4j-opencypher").owns_data is False
     assert registry.spec("neptune-local").owns_data is True
+    assert registry.spec("neptune-gremlin").owns_data is True
+    assert registry.spec("neptune-opencypher").owns_data is False
+    assert registry.spec("neptune-bolt").owns_data is False
 
 
 def test_unknown_and_duplicate_names() -> None:
