@@ -36,7 +36,7 @@ step "make reset (fresh volumes)"; make reset >/dev/null
 step "make up $P";        make up $P
 step "make seed $P";      make seed $P
 step "make lint";         make lint
-step "make test $P";      make test $P
+step "make test $P";      PARITY_REQUIRE_STACK=1 make test $P
 step "make report $P";    make report $P
 step "make pivot $P";     make pivot $P
 step "make audit-verify"; make audit-verify

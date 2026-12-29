@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     baseline_backend: str = "neo4j"
     # neptune-local: the Floci AWS emulator. The access keys are Floci's fixed dummy values, not secrets.
     floci_url: str = "http://127.0.0.1:24566"
-    floci_version: str = "2.6.0"
+    floci_version: str = "2.7.0"  # Keep in sync with the default Compose image.
     neptune_local_cluster: str = "parity-lab"
     neptune_local_region: str = "us-east-1"
     neptune_local_iam_auth: bool = True

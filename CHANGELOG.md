@@ -12,6 +12,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Fixed
 
 - Local commands enforce `uv.lock`. The image scan fails on fixable HIGH or CRITICAL API image findings and reports upstream image findings.
+- The end-to-end run requires the stack to be reachable, and the settings test supports custom Keycloak ports. Neptune-local reports identify the pinned Floci 2.7.0 image.
 - The README results table now shows 89.55 percent coverage for `PROFILE=neptune-local`, matching `docs/results.md` and the `coverage.xml` uploaded by the CI end-to-end job.
 
 ## [0.1.1] - 2026-12-06

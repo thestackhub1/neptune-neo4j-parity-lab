@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,13 @@ def stubbed() -> tuple[Any, Stubber]:
         endpoint_url="http://127.0.0.1:1",
     )
     return client, Stubber(client)
+
+
+def test_default_floci_report_version_matches_compose_image() -> None:
+    compose_file = Path(__file__).resolve().parents[2] / "docker-compose.yml"
+    image = re.search(r"(?m)^ +image: floci/floci:([^@\s]+)@sha256:", compose_file.read_text())
+    assert image is not None
+    assert Settings.model_fields["floci_version"].default == image.group(1)
 
 
 def test_endpoint_from_describe(cfg: Settings) -> None:

@@ -87,15 +87,22 @@ def test_settings_fail_fast(field: str, value: object) -> None:
 
 
 def test_settings_accept_good_values_and_mask_secrets() -> None:
-    s = Settings(_env_file=None, log_level="debug", neo4j_password="hunter2-not-real")  # type: ignore[call-arg]
+    s = Settings(  # type: ignore[call-arg]
+        _env_file=None, log_level="debug", neo4j_password="hunter2-not-real", demo_password=""
+    )
     assert s.log_level == "DEBUG"
     masked = s.masked()
     assert masked["neo4j_password"] == "********"
     assert masked["demo_password"] == ""
     assert "hunter2" not in json.dumps(masked, default=str)
-    internal = Settings(_env_file=None, keycloak_internal_url="http://keycloak:8080")  # type: ignore[call-arg]
-    assert internal.jwks_url.startswith("http://keycloak:8080/realms/parity/")
-    assert internal.issuer.startswith("http://127.0.0.1:28080/")
+    internal = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        keycloak_url="http://127.0.0.1:38080",
+        keycloak_internal_url="http://keycloak:8080",
+        keycloak_realm="parity",
+    )
+    assert internal.jwks_url == "http://keycloak:8080/realms/parity/protocol/openid-connect/certs"
+    assert internal.issuer == "http://127.0.0.1:38080/realms/parity"
 
 
 def test_cli_reports_bad_settings_without_values(
