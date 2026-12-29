@@ -1,3 +1,5 @@
 """Neptune vs Neo4j parity lab."""
 
-__version__ = "0.1.0"
+from importlib.metadata import version as _version
+
+__version__ = _version("neptune-neo4j-parity-lab")

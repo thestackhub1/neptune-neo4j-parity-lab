@@ -1,62 +1,53 @@
 # Proof of concept results
 
-[Phase 2 on a live Neptune writer](#live-amazon-neptune-database) matched **343 of 343** supported comparisons on 2026-12-29. The tables below record the earlier local runs on a developer Mac. The local numbers come from `make e2e` and `make e2e PROFILE=neptune-local` on 2026-12-06, each on a fresh stack; both were repeated from a fresh `git clone` of main on 2026-12-06 (after the Dependabot merges of uv 0.13.13 and the rebuilt Neo4j 2026.10.2 image). The pictures in [`docs/images/`](images/) are real terminal recordings and browser screenshots of the running lab (see [Snapshots](#snapshots)).
-
-> Local results are Neptune-shaped, not Neptune. The Gremlin backends run Apache TinkerPop Gremlin Server with TinkerGraph (directly, or behind the Floci Neptune emulator), and the Neptune-ready openCypher text runs on Neo4j. The checker encodes documented Neptune limits but cannot prove that a query runs on Neptune. No timing here is a Neptune benchmark.
+[Live Amazon Neptune](#live-amazon-neptune-database) matched **343 of 343** supported comparisons on December 29, 2026. The two local profiles below exercise a different set of backends. They use TinkerGraph for Gremlin and Neo4j for the openCypher rewrites.
 
 ## The short answer
 
-| Measure | Default profile | `PROFILE=neptune-local` |
-| --- | ---: | ---: |
-| Questions | 18 | 18 |
-| Portable as written on Neptune 1.5.0.1 | 10 | 10 |
-| Need a rewrite | 6 | 6 |
-| Blocked in Neptune openCypher | 2 | 2 |
-| Cases compared with the Neo4j baseline | 161 | 280 |
-| Cases that matched | 161 | 280 |
-| Cases that differed | 0 | 0 |
-| Refusal cases compared | 42 | 78 |
-| Unit tests (`make unit`, no Docker) | 151 passed, coverage 79.83% (gate 78%) | same |
-| All tests (`make test`) | 207 passed, 15 skipped | 222 passed |
-| Coverage of `make test` (gate 88%) | 89.41% | 89.55% |
-| API smoke (`make api-smoke`) | PASS on `neo4j` | PASS on `neo4j` and `neptune-local` |
-| Graceful shutdown of the API | drained, backends closed | drained, backends closed |
-| Retrieval-pivot checks | 21 | 28 |
-| Raw pivot rows that cited a denied document | 24 | 32 |
-| Denied citations left after the access layer | 0 | 0 |
-| Audit chain (`make audit-verify`) | intact, 3489 entries | intact, 3196 entries |
+Local results from December 29, 2026 cover 18 questions and seven users.
 
-The 15 skipped tests in the default profile are the `neptune-local` contract and integration tests. They run, and pass, under `PROFILE=neptune-local`.
+| Suite | Passed | Skipped | Coverage | Parity matches | Refusals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Offline | 166 | 0 | 80.79% | — | — |
+| Default stack | 222 | 15 | 88.87% | [161/161](../results/parity-report.md) | 42 |
+| Neptune emulator | 237 | 0 | 88.98% | [280/280](../results/parity-report-neptune-local.md) | 78 |
+
+All three suites finished without warnings. The offline suite selects 166 tests and leaves out 71 integration tests. The default stack skips 15 tests that require Floci. All 15 run with `PROFILE=neptune-local`.
+
+One comparison covers one question, one user and one backend. A match requires the same status, answer and citations as Neo4j. Matching refusals count toward the total. The emulator repeats the 161 default comparisons and adds 119, so the two totals overlap.
+
+| Local profile | Case data | Pivot checks | Raw rows citing restricted documents | Restricted citations after filtering |
+| --- | --- | ---: | ---: | ---: |
+| Default | [JSON](../results/parity-report.json) | [21](../results/pivot-probe.json) | 24 | 0 |
+| Emulator | [JSON](../results/parity-report-neptune-local.json) | [28](../results/pivot-probe-neptune-local.json) | 32 | 0 |
+
+The checker targets Neptune `1.5.0.1`. Of 18 questions, 10 are portable, six need rewrites and two are blocked in openCypher. See the [per-question breakdown](#per-question) and the [live parser results](#what-the-writer-accepted).
 
 ## Method
 
-1. Start the stack (`make up`, then `make up PROFILE=neptune-local`) and load the same synthetic graph into every enabled backend (`make seed`).
-2. Run lint and strict types (`make lint`), the offline tests (`make unit`) and the full suite against the live stack (`make test`).
-3. Run the parity matrix (`make report`). For every question and every one of the 7 demo users, the runner signs in through Keycloak, asks the question on the Neo4j Cypher baseline and on each other backend that has a form for it, and compares the cited answers. Users get their groups only from the Keycloak token. The report fails if a token's groups do not match the seed file.
-4. Run the retrieval-pivot probe (`make pivot`, described below).
-5. Check the audit log hash chain (`make audit-verify`).
-6. Serve the HTTP API (`make serve`), wait for `/readyz`, and run `make api-smoke`: `/ask` as an allowed user, as a user with no groups, and with no token. Then stop the API with SIGTERM and check that it drained and closed its backends.
-7. Separately, run the API as a container (`make api-up`, `make seed`, `make api-smoke API_URL=http://127.0.0.1:28090`) and scan it (`make scan-images`).
+Run the [local checks](../README.md#local-checks) from the repository root. The offline coverage minimum is 78%. Each full suite must reach 88%.
 
-`make e2e` runs steps 1 to 6 in order on a fresh stack and stops it at the end. Run it once per profile: `make e2e` and `make e2e PROFILE=neptune-local`.
+> Both end-to-end commands run `make reset` first. Back up any local data you want to keep before removing the lab volumes.
 
-The openCypher checker classifies each question for the target engine `1.5.0.1` with 15 rules (NEP001 to NEP015). "Portable" means no rule fired. "Rewrite" means a rule fired and the lab carries a Neptune-ready form that gave the same answers. "Blocked" means Neptune openCypher has no supported way to express it today.
+```bash
+uv sync --locked
+make check
+make lint unit
+make e2e
+make e2e PROFILE=neptune-local
+```
+
+Each end-to-end run starts a fresh stack, seeds the graph, runs lint and the full suite, then generates the parity and retrieval reports. It verifies the audit chain, checks the HTTP API and stops the stack. The offline suite runs separately. See the [runbook](runbook.md) for the container API smoke test.
+
+The runner uses verified Keycloak groups for seven demo users. It compares each supported query with the Neo4j baseline. The 15 checker rules (NEP001–NEP015) flag potential incompatibilities. Only the [live run](#live-amazon-neptune-database) tested the queries on Neptune Database.
 
 ## Environment and versions
 
-| Part | Version |
-| --- | --- |
-| Host | macOS on Apple silicon (arm64), Docker Engine 29.8.1 |
-| Python tooling | Python 3.12.9, uv 0.12.4, pytest 9.2.0 |
-| Neo4j | `neo4j:2026.10.2-community-trixie` (default language Cypher 25) |
-| Gremlin Server | `tinkerpop/gremlin-server:3.8.1` (TinkerGraph) |
-| Keycloak | `quay.io/keycloak/keycloak:26.8.2` |
-| Neptune emulator | `floci/floci:2.6.0`, cluster engine `1.5.0.1`, IAM auth on, Gremlin Server 3.8.1 behind the Floci proxy |
-| Checker target | Neptune Database engine 1.5.0.1 |
-
-The service images are pinned by digest in `docker-compose.yml`.
+The December 29 local runs used Linux x86-64, Python 3.12.3, uv 0.14.0 and pytest 9.2.0. [Compose](../docker-compose.yml) runs Neo4j 2026.10.2, Keycloak 26.8.4 and Gremlin Server 3.8.1. The optional profile adds Floci 2.7.0. Both Gremlin paths use the [same patched image](security/scan-findings.md#runtime-images).
 
 ## Per question
+
+These counts come from the [emulator report](../results/parity-report-neptune-local.md). The last column counts matches across all supported comparison backends for seven users.
 
 | ID | Question | Class | Rule | Compared on (neptune-local profile) | Matched |
 | --- | --- | --- | --- | --- | ---: |
@@ -68,18 +59,18 @@ The service images are pinned by digest in `docker-compose.yml`.
 | Q06 | What is within two readable hops of an entity? | portable | | `gremlin`, `neptune-local` | 14/14 |
 | Q07 | How many passages does each readable document have? | portable | | `gremlin`, `neptune-local` | 14/14 |
 | Q08 | Which vendors have no high risk rating in what I can read? | portable | | `gremlin`, `neptune-local` | 14/14 |
-| Q09 | Which parts have a readable supplier? | rewrite | NEP011 (COLLECT and EXISTS subqueries) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
+| Q09 | Which parts have a readable supplier? | rewrite | NEP011 (COLLECT subquery) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
 | Q10 | Which vendors and parts appear in readable supply facts? | rewrite | NEP002 (CALL scope clause, with UNION) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
 | Q11 | What is the shortest readable chain between two entities? | blocked | NEP004 (shortestPath) | `gremlin`, `neptune-local` | 14/14 |
 | Q12 | Which readable documents mention a keyword? | rewrite | NEP015 (SEARCH clause) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
-| Q13 | Which readable passages are closest to a query vector? | blocked | NEP001 (vector index procedure) | baseline only | 0/0 |
+| Q13 | Which readable passages are closest to a query vector? | blocked | NEP001 (vector index procedure) | baseline only | — |
 | Q14 | Show a document field chosen at run time | rewrite | NEP010 (dynamic property) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
 | Q15 | Which readable documents were reviewed since a date? | rewrite | NEP009 (temporal types) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
 | Q16 | Which readable documents were reviewed most recently? | rewrite | NEP008 (computed LIMIT) | `neo4j-opencypher`, `gremlin`, `neptune-local` | 21/21 |
-| Q17 | Which entities share a community with an entity? | portable | | `gremlin`, `neptune-local` | 14/14 |
+| Q17 | Which entities share a community with an entity, backed by a readable passage? | portable | | `gremlin`, `neptune-local` | 14/14 |
 | Q18 | Which facts link out from entities in readable passages that mention a keyword? (retrieval pivot) | portable | | `gremlin`, `neptune-local` | 14/14 |
 
-"Blocked" is about Neptune openCypher. Q11 still runs through Gremlin (`repeat()` path search), which is why it is compared on the Gremlin backends. Q13 has no local Neptune form; vector search on Neptune would mean Neptune Analytics or OpenSearch, which is out of scope for phase 1.
+Q11 has a Gremlin path search but no openCypher implementation. Q13 runs only on the Neo4j baseline, so it contributes zero comparisons in both local profiles and on the live writer.
 
 ### Q12 on the Neo4j 2026.10 SEARCH clause
 
@@ -93,18 +84,18 @@ WHERE d.id IN $docs
 RETURN d.title AS answer, [node.id] AS citations
 ```
 
-It runs on the pinned `neo4j:2026.10.2` image because the default database language there is Cypher 25. The same text fails if it is prefixed with `CYPHER 5`. `SEARCH` is not in Neptune's openCypher clause list, so the new rule NEP015 flags it and Q12 stays a rewrite. The openCypher form (`toLower(p.text) CONTAINS toLower($term)`) and the Gremlin form are unchanged, and both still match the baseline.
+It runs on the lab’s Neo4j 2026.10.2 image because the default database language there is Cypher 25. The same text fails if it is prefixed with `CYPHER 5`. `SEARCH` is not in Neptune's openCypher clause list, so the new rule NEP015 flags it and Q12 stays a rewrite. The openCypher form (`toLower(p.text) CONTAINS toLower($term)`) and the Gremlin form are unchanged, and both still match the baseline.
 
 ## Per backend
 
-| Backend | Engine | Default profile | neptune-local profile | Average query time (local, not a benchmark) |
-| --- | --- | ---: | ---: | ---: |
-| `neo4j` | Neo4j 2026.10.2 | baseline | baseline | 4.1 ms (default), 4.4 ms (neptune-local) |
-| `neo4j-opencypher` | Neo4j 2026.10.2 | 42/42 | 42/42 | 3.8 ms, 4.2 ms |
-| `gremlin` | Gremlin Server 3.8.1 | 119/119 | 119/119 | 2.3 ms, 2.5 ms |
-| `neptune-local` | Floci 2.6.0, engine 1.5.0.1 | not enabled | 119/119 | 4.2 ms |
+| Backend | Engine | Default matches | Emulator profile matches |
+| --- | --- | ---: | ---: |
+| `neo4j` | Neo4j 2026.10.2 | Baseline | Baseline |
+| `neo4j-opencypher` | Six rewrites on Neo4j | 42/42 | 42/42 |
+| `gremlin` | Gremlin Server 3.8.1 | 119/119 | 119/119 |
+| `neptune-local` | Floci 2.7.0 with Gremlin Server 3.8.1 | Disabled | 119/119 |
 
-Average query time is from the 2026-12-05 run: `parity_query_seconds_sum / parity_query_seconds_count` from `var/metrics.prom` after each `make report` (108 queries on `neo4j`, 102 on each Gremlin backend, 36 on `neo4j-opencypher`). It is a small graph on a laptop, so treat the numbers as a smoke check only.
+The [December 5 laptop measurements](local-neptune-options.md#results-on-this-machine) describe an older configuration. Use the tables here to compare correctness. They do not measure production latency.
 
 ## Access control
 
@@ -134,9 +125,13 @@ Results, the same on every backend:
 | frank | 13 | 1 | D-003 | 7 | 0 |
 | gina | 0 | 0 | none (refused before the query) | 0 | 0 |
 
-Default profile: 21 checks (3 backends times 7 users), 24 raw rows cited a denied document, 0 denied citations survived. With `neptune-local`: 28 checks, 32 raw rows, 0 survived. `parity pivot` exits non-zero if the probe stops seeing the raw leak (so the test cannot pass by accident) or if any denied citation survives. The same checks run in `tests/unit/test_pivot.py` (memory backend), `tests/integration/test_retrieval_pivot.py` (every live backend) and `tests/integration/test_neptune_local.py`.
+The default run checks three backends for seven users. The emulator adds a fourth backend and seven checks. The probe fails if it finds no restricted citations in the unfiltered rows or if any survive filtering. See the [offline test](../tests/unit/test_pivot.py), [stack test](../tests/integration/test_retrieval_pivot.py) and [emulator test](../tests/integration/test_neptune_local.py).
 
 ## Snapshots
+
+### December 6 snapshots
+
+The original recordings show the earlier Apple silicon setup with Python 3.12.9, Keycloak 26.8.2 and Floci 2.6.0. Those runs had 151 offline passes (79.83%), 207 default passes with 15 skips (89.41%) and 222 emulator passes (89.55%). The local parity totals were already 161/161 and 280/280. The current local report pairs come from the December 29 rerun.
 
 The terminal pictures are real terminal recordings made with [VHS](https://github.com/charmbracelet/vhs) 0.12.1 on the test Mac. Each tape in [`docs/tapes/`](tapes/) types the commands into a real shell, runs them against the running stack, and saves an animated GIF plus a PNG of the last frame. Some tapes pipe output through `tail` or `grep` to fit the window; nothing is edited afterwards. Re-record any of them with `vhs docs/tapes/<name>.tape`. The Neo4j Browser pictures are real browser screenshots of the lab's Neo4j instance, taken with headless Chromium through [`scripts/snapshots/neo4j-browser.js`](../scripts/snapshots/neo4j-browser.js), with readable captions set per label (passage ID, document title, entity name). Tokens and passwords never appear in them.
 
@@ -157,9 +152,8 @@ The terminal pictures are real terminal recordings made with [VHS](https://githu
 - **Local emulation.** Neither local profile uses a real Neptune cluster. Floci emulates the management API and the SigV4 handshake, but it does not check signatures, serve TLS, serve the `neptunedata` API, or serve openCypher over HTTPS. See [local-neptune-options.md](local-neptune-options.md).
 - **Local openCypher.** Both local profiles run the Neptune-ready openCypher text on Neo4j. Neo4j accepts things Neptune rejects, so a match there shows the rewrite gives the right answer, not that Neptune accepts it.
 - **Undocumented features.** We found no AWS text that lists or rejects EXISTS, COUNT and COLLECT subqueries, or UNION inside a `CALL { ... }` subquery. The lab uses rewrites for both. See the live parser probes below.
-- **Timing.** Small synthetic graph, single laptop, warm caches. Not a benchmark.
+- **Timing.** This small synthetic graph measures correctness. It cannot predict production throughput.
 - **Vector search (Q13)** has no local Neptune form.
-- **Scanner findings in third-party images** are reported, not fixed; see [security/scan-findings.md](security/scan-findings.md).
 
 ## Live Amazon Neptune Database
 

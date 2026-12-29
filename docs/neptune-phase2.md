@@ -51,6 +51,6 @@ uv run --locked parity audit-verify
 - `var/phase2/phase2-evidence.json` records the engine and protocol versions, the unsigned WebSocket refusal, and the retrieval pivot for each live adapter. The pivot must find a denied citation in the deliberately unfiltered synthetic query and return zero denied citations after authorization.
 - The evidence file records the live parser's response to the original Q09, independent `EXISTS`, `COUNT` and `COLLECT` probes, and the scope-free `CALL { ... UNION ... }` form for Q10. A syntax or compatibility rejection is useful evidence. An IAM, connection, or service error leaves the probe unresolved.
 
-Record the date, the run duration and the billed cost when available. Preserve the report and evidence separately from the original reports in `results/`. Use the [teardown checklist](../infra/terraform/README.md#teardown) even when validation fails.
+Record the date, duration, writer and protocol versions, and billed cost when available. Preserve new output separately from the files in `results/`. The [December 29 report](../results/parity-report-neptune.md) keeps the original `0.1.0` lab label emitted by that run. Current local reports use the installed package version.
 
-AWS lists September 16, 2026 as the lifecycle release date for 1.4.7.1, and September 18 as the deployment date in the version-specific note. The status output should record the engine used on the writer for this run. [AWS engine lifecycle table](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases.html) · [AWS 1.4.7.1 release note](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.4.7.1.html)
+Use the [teardown checklist](../infra/terraform/README.md#teardown) even when validation fails.

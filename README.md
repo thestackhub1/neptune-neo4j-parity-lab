@@ -22,12 +22,12 @@ This lab tests **18 questions across seven user accounts** on a synthetic supply
 
 ## Local results
 
-The [December 29, 2026 test run](https://github.com/thestackhub1/neptune-neo4j-parity-lab/pull/31) finished with **zero warnings**. The default stack skips 15 tests that require the Neptune emulator.
+The [December 29, 2026 local runs](docs/results.md#the-short-answer) finished with **zero warnings**. The default stack skips 15 tests that require the Neptune emulator.
 
 | Suite | Passed | Skipped | Coverage | Parity matches | Refusals |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Offline | 166 | 0 | 80.78% | — | — |
-| Default stack | 222 | 15 | 88.86% | [161/161](results/parity-report.json) | 42 |
+| Offline | 166 | 0 | 80.79% | — | — |
+| Default stack | 222 | 15 | 88.87% | [161/161](results/parity-report.json) | 42 |
 | Neptune emulator | 237 | 0 | 88.98% | [280/280](results/parity-report-neptune-local.json) | 78 |
 
 The emulator run includes the 161 default comparisons and adds 119. The match totals include cases where both backends refused the request. See [local checks](#local-checks) to reproduce these results.
@@ -222,7 +222,7 @@ make e2e
 make e2e PROFILE=neptune-local
 ```
 
-For earlier test counts and coverage, see the [December 6 snapshots](docs/results.md#the-short-answer).
+For earlier test counts and coverage, see the [December 6 snapshots](docs/results.md#december-6-snapshots).
 
 ## Documentation
 

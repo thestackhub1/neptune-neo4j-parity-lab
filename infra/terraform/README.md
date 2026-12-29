@@ -2,6 +2,17 @@
 
 Terraform provisions one private, encrypted Neptune Standard writer with IAM database authentication. The default plan creates no resources. Use a fresh cluster for synthetic data and destroy it the same day.
 
+## Validate locally
+
+Run these commands from the repository root with Terraform 1.7 or later. The [ten tests](phase2.tftest.hcl) use a mock AWS provider and synthetic IDs. They require no AWS credentials and create no resources. Initialization downloads the locked provider.
+
+```sh
+terraform -chdir=infra/terraform fmt -check -recursive
+terraform -chdir=infra/terraform init -backend=false -lockfile=readonly
+terraform -chdir=infra/terraform validate
+terraform -chdir=infra/terraform test
+```
+
 ## Cost before applying
 
 The AWS public price in `us-east-1` is **$0.093 per hour** for one Neptune Standard `db.t4g.medium` writer, or **$0.372 for four hours of compute**. Standard storage costs $0.10 per GB-month and I/O costs $0.20 per million requests. T4g can also incur surplus CPU credit charges. These prices exclude taxes, runner and networking costs, and account-specific credits. This module uses existing networking and a supplied runner. Set a time and spend limit before you start, and include time for provisioning and teardown. [AWS Neptune pricing](https://aws.amazon.com/neptune/pricing/) · [AWS us-east-1 rate card](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/current/us-east-1/index.json)

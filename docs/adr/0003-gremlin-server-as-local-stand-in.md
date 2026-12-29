@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: Accepted.
 
+**Follow-up on December 29, 2026.** The [live comparison](../results.md#live-amazon-neptune-database) covered all three Neptune transports. Gremlin matched 119/119 cases. Local runs still use TinkerGraph.
+
 ## Context
 
 Neptune has no local or container edition. Phase 1 must run on a laptop at no cost.

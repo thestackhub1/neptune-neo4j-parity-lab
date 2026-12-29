@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: Accepted. Extends 0003.
 
+**Follow-up on December 29, 2026.** [Compose](../../docker-compose.yml) now builds Floci 2.7.0. Its cluster and the standalone server use the [same Gremlin 3.8.1 build](../../deploy/floci/Dockerfile.gremlin). [Phase 2](../results.md#live-amazon-neptune-database) checked IAM and TLS on the live writer. The decision below describes the original 2.6.0 evaluation.
+
 ## Context
 
 Gremlin Server alone matches Neptune's Gremlin language level but none of the AWS-shaped parts: no cluster to discover, no engine version, no IAM signing. LocalStack has Neptune emulation with IAM enforcement but only on a paid plan and only up to TinkerPop 3.7.2. Floci, a free MIT-licensed AWS emulator, emulates the Neptune management API and runs a real Gremlin Server per cluster. Details and measurements are in `docs/local-neptune-options.md`.

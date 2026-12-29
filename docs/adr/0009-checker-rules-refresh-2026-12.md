@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: Accepted.
 
+**Follow-up on December 29, 2026.** The [writer probes](../results.md#what-the-writer-accepted) rejected the three Q09 subquery forms and accepted the scope-free Q10 probe with `UNION`. The parity matrix used the rewrites.
+
 ## Context
 
 The rules were first written from the AWS compliance and migration pages. We re-read those pages, the engine release notes from 1.4.3.0 to 1.5.0.1, and the "openCypher extensions in Amazon Neptune" page on 2026-12-05.

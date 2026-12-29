@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from importlib.metadata import version
 from pathlib import Path
 
 from parity_lab.audit import AuditLog
@@ -43,8 +44,12 @@ def test_all_match(tmp_path: Path) -> None:
     assert s["cases_compared"] == 8
     assert report["meta"]["fidelity"] == FIDELITY_NOTE
     json_path, md_path = FileReportSink(tmp_path).write(report)
-    assert json.loads(json_path.read_text())["summary"] == s
+    saved = json.loads(json_path.read_text())
+    assert saved["summary"] == s
+    lab_version = version("neptune-neo4j-parity-lab")
+    assert saved["meta"]["lab_version"] == lab_version
     text = md_path.read_text()
+    assert f"by lab version {lab_version}." in text
     assert "| Need a rewrite | 1 |" in text
     assert "None. Every compared case matched" in text
 

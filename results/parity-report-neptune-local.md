@@ -1,6 +1,6 @@
 # Parity report
 
-Generated 2026-12-06T14:34:18+00:00 by lab version 0.1.0. Checker target: Neptune engine 1.5.0.1. Principals from: keycloak.
+Generated 2026-12-29T12:28:42+00:00 by lab version 0.1.1. Checker target: Neptune engine 1.5.0.1. Principals from: keycloak.
 
 > Local results are Neptune-shaped, not Neptune. The Gremlin backends are Apache TinkerPop Gremlin Server with TinkerGraph (directly, or behind the Floci Neptune emulator), and the Neptune-ready openCypher text runs on Neo4j. The checker encodes documented Neptune limits but cannot prove a query runs on Neptune. No timing here is a Neptune benchmark.
 
@@ -25,7 +25,7 @@ Generated 2026-12-06T14:34:18+00:00 by lab version 0.1.0. Checker target: Neptun
 | `neo4j` | Neo4j/2026.10.2 | baseline |
 | `neo4j-opencypher` | Neo4j/2026.10.2 | 42/42 |
 | `gremlin` | Apache TinkerPop Gremlin Server 3.8.1 (TinkerGraph) | 119/119 |
-| `neptune-local` | Floci 2.6.0 Neptune emulation, engine 1.5.0.1, Gremlin Server 3.8.1 behind the Floci proxy (SigV4-signed handshake, not verified) | 119/119 |
+| `neptune-local` | Floci 2.7.0 Neptune emulation, engine 1.5.0.1, Gremlin Server 3.8.1 behind the Floci proxy (SigV4-signed handshake, not verified) | 119/119 |
 
 ## Questions
 

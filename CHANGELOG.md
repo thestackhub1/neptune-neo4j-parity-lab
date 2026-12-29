@@ -11,6 +11,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- Refresh the [local results](docs/results.md#the-short-answer) and both generated report pairs. The default stack matched 161/161 comparisons and the emulator matched 280/280. Preserve the [343/343 live writer result](docs/results.md#live-amazon-neptune-database) and label the earlier laptop measurements.
 - Removed the GitHub Actions workflows (CI, Security, CodeQL, Scorecard) and the scheduled Dependabot configuration, and dropped the CI and OpenSSF Scorecard badges. The checks now run locally: `make lint`, `make unit`, `make e2e` (once per profile), `make secrets-scan`, `make audit-deps`, `make scan-images`, `make sbom` and `make pre-commit`.
 - Every runtime and dev dependency in `pyproject.toml` is now pinned to the exact version resolved in `uv.lock` (13 changed from a lower bound; gremlinpython was already pinned).
 
@@ -19,7 +20,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Close the Gremlin HTTP session and event loop on failed WebSocket handshakes, including the last retry. This prevents cleanup warnings when a server is unreachable.
 - Local commands enforce `uv.lock`. The image scan now fails on fixable HIGH or CRITICAL findings in every runtime image. Updated Keycloak and patched Neo4j, Gremlin and Floci. Both local graph profiles share the same Gremlin 3.8.1 build.
 - The end-to-end run requires the stack to be reachable, and the settings test supports custom Keycloak ports. Neptune-local reports identify the pinned Floci 2.7.0 image.
-- The README results table now shows 89.55 percent coverage for `PROFILE=neptune-local`, matching `docs/results.md` and the `coverage.xml` uploaded by the CI end-to-end job.
+- Use the installed package version in generated reports and the API. The report test checks the version in both JSON and Markdown.
 
 ## [0.1.1] - 2026-12-06
 
