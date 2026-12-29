@@ -53,7 +53,9 @@ terraform output -raw cluster_resource_id
 terraform output -raw data_access_arn
 ```
 
-Seeding reads and writes synthetic data in a fresh, empty graph. Scope these example actions to the new cluster. The parity report needs only `GetEngineStatus` and `ReadDataViaQuery`, which can be granted through a separate role. Replace the example `Resource` with the exact `data_access_arn` output. [Neptune data-access actions](https://docs.aws.amazon.com/neptune/latest/userguide/iam-dp-actions.html)
+Use the following policy only to seed a new, empty lab cluster. On Neptune 1.5.0.1.R1, the Gremlin loader received HTTP 403 for `DeleteDataViaQuery` when the role had only status, read and write access. The loader checks for an empty graph and does not clear existing data. Give IAM changes time to propagate. After a failed attempt, check the vertex count before proceeding. If any vertices exist, replace the disposable cluster instead of retrying the seed. The permission itself allows deletion, so never grant this policy on a shared database.
+
+After seeding, remove both mutation actions. Run the comparison with only `GetEngineStatus` and `ReadDataViaQuery`. Replace the example `Resource` with the exact `data_access_arn` output. [Neptune data-access actions](https://docs.aws.amazon.com/neptune/latest/userguide/iam-dp-actions.html)
 
 ```json
 {
@@ -64,7 +66,8 @@ Seeding reads and writes synthetic data in a fresh, empty graph. Scope these exa
       "Action": [
         "neptune-db:GetEngineStatus",
         "neptune-db:ReadDataViaQuery",
-        "neptune-db:WriteDataViaQuery"
+        "neptune-db:WriteDataViaQuery",
+        "neptune-db:DeleteDataViaQuery"
       ],
       "Resource": "arn:aws:neptune-db:us-east-1:123456789012:cluster-EXAMPLE/*"
     }
