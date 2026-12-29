@@ -13,7 +13,7 @@ The AWS public price in `us-east-1` is **$0.093 per hour** for one Neptune Stand
 - An existing runner in the same VPC. Its security group must allow egress to the writer on TCP 8182. Run the lab on that runner using the actual Neptune DNS hostname for both TLS and SigV4.
 - AWS credentials for the runner from the standard AWS credential chain. Grant the required data actions on the exact Terraform output `data_access_arn` after the cluster exists. The infrastructure module creates no IAM roles or policies. [Neptune authentication](https://docs.aws.amazon.com/neptune/latest/userguide/iam-auth.html) · [Neptune VPC networking](https://docs.aws.amazon.com/neptune/latest/userguide/security-vpc.html)
 
-Check the signed-in AWS identity and the selected engine and instance class before planning. The default Neptune engine `1.5.0.1` supports Gremlin 3.8.0–3.8.1 and openCypher `Neptune-9.0.20190305-1.1`. [AWS engine release notes](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.5.0.1.html)
+Check the signed-in AWS identity and the selected engine and instance class before planning. The [AWS release notes for `1.5.0.1`](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.5.0.1.html) list Gremlin 3.8.0–3.8.1 and openCypher `Neptune-9.0.20190305-1.1`. Our [live writer](../../results/phase2-evidence.json) reported engine `1.5.0.1.R1`, Gremlin `tinkerpop-3.8.1` and openCypher `Neptune-9.0.20190305-1.0`. Record the version strings the writer returns for each run.
 
 ```sh
 aws sts get-caller-identity
