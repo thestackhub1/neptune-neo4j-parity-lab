@@ -1,6 +1,6 @@
 # 0011. Supply-chain checks and CI gates
 
-Date: 2026-12-06. Status: Accepted. Update: the GitHub Actions workflows this ADR describes (CI, Security, CodeQL, Scorecard) were later removed, and GitHub Actions is turned off for this repository. The repository runs its current checks locally with the `make` targets (`make lint`, `make unit`, `make e2e`, `make secrets-scan`, `make audit-deps`, `make scan-images`, `make sbom`) and the pre-commit hooks. The scheduled Dependabot configuration was also removed. Maintainers update the dependency pins manually. The original decision follows.
+Date: 2026-12-06. Status: Accepted. Update: the GitHub Actions workflows this ADR describes (CI, Security, CodeQL, Scorecard) were later removed, and GitHub Actions is turned off for this repository. The repository runs its current checks locally with the `make` targets (`make lint`, `make unit`, `make e2e`, `make secrets-scan`, `make audit-deps`, `make scan-images`, `make sbom`) and the pre-commit hooks. The scheduled Dependabot configuration was also removed. Maintainers update the dependency pins manually. Since 2026-12-29, the local Trivy gate covers every runtime image, including the shared Gremlin server. The original decision follows.
 
 ## Context
 

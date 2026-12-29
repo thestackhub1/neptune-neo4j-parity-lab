@@ -6,7 +6,6 @@ UV_RUN := $(UV) run --locked
 COMPOSE ?= docker compose
 PROFILE ?=
 
-NEPTUNE_IMAGE := parity-lab/neptune-gremlin:3.8.1
 REPORT_STEM := parity-report
 PIVOT_STEM := pivot-probe
 ifeq ($(PROFILE),neptune-local)
@@ -32,14 +31,11 @@ help: ## List the targets
 env: ## Create .env with random local secrets (once)
 	@python3 scripts/init_env.py
 
-neptune-image: ## Build the Gremlin Server image Floci runs for each Neptune cluster
-	docker build -q -t $(NEPTUNE_IMAGE) -f deploy/floci/Dockerfile.gremlin deploy/floci
+neptune-image: env ## Build the Gremlin Server image shared by Compose and Floci
+	$(COMPOSE) build gremlin
 
 up: env ## Start the stack and wait until healthy (PROFILE=neptune-local adds Floci and creates the cluster)
-ifeq ($(PROFILE),neptune-local)
-	$(MAKE) neptune-image
-endif
-	$(COMPOSE) $(PROFILE_ARGS) up -d --wait
+	$(COMPOSE) $(PROFILE_ARGS) up -d --wait --build
 ifeq ($(PROFILE),neptune-local)
 	$(UV_RUN) parity neptune-local up
 endif
@@ -119,12 +115,14 @@ sbom: ## Write a CycloneDX SBOM of the project to var/sbom.cdx.json (needs syft)
 	syft dir:. --exclude ./.venv --exclude ./var -o cyclonedx-json=var/sbom.cdx.json -q
 	@echo "wrote var/sbom.cdx.json"
 
-scan-images: ## Report upstream image CVEs and fail on fixable HIGH or CRITICAL API image findings (needs trivy)
-	@for img in $$(grep -hoE 'image: [^ ]+@sha256:[a-f0-9]+' docker-compose.yml | cut -d' ' -f2); do \
-	  echo "== $$img"; trivy image $(TRIVY_IMAGE_FLAGS) --exit-code 0 "$$img" || exit $$?; \
-	done
-	@echo "== parity-lab/api:local"
-	trivy image $(TRIVY_IMAGE_FLAGS) --exit-code 1 parity-lab/api:local
+scan-images: env ## Build and gate every runtime image on fixable HIGH and CRITICAL findings (needs trivy)
+	$(COMPOSE) --profile '*' pull --ignore-buildable
+	$(COMPOSE) --profile '*' build
+	@set -e; images=$$($(COMPOSE) --profile '*' config --images); test -n "$$images"; \
+	status=0; for img in $$images; do \
+	  echo "== $$img"; \
+	  trivy image --image-src docker $(TRIVY_IMAGE_FLAGS) --exit-code 1 "$$img" || status=1; \
+	done; exit $$status
 
 secrets-scan: ## Scan git history plus staged and unstaged changes for secrets (needs gitleaks; .env is gitignored)
 	gitleaks git --redact --no-banner .

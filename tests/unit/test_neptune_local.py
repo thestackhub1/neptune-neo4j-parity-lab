@@ -41,10 +41,24 @@ def stubbed() -> tuple[Any, Stubber]:
 
 
 def test_default_floci_report_version_matches_compose_image() -> None:
-    compose_file = Path(__file__).resolve().parents[2] / "docker-compose.yml"
-    image = re.search(r"(?m)^ +image: floci/floci:([^@\s]+)@sha256:", compose_file.read_text())
+    root = Path(__file__).resolve().parents[2]
+    compose = (root / "docker-compose.yml").read_text()
+    dockerfile = (root / "deploy/floci/Dockerfile").read_text()
+    version = Settings.model_fields["floci_version"].default
+    assert f"image: parity-lab/floci:{version}\n" in compose
+    assert f"FROM floci/floci:{version}@sha256:" in dockerfile
+    assert f"FLOCI_VERSION={version} " in dockerfile
+
+
+def test_floci_uses_the_same_gremlin_image_as_compose() -> None:
+    root = Path(__file__).resolve().parents[2]
+    compose = (root / "docker-compose.yml").read_text()
+    image = re.search(r"(?m)^ +image: (parity-lab/neptune-gremlin:[^\s]+)$", compose)
     assert image is not None
-    assert Settings.model_fields["floci_version"].default == image.group(1)
+    assert f"FLOCI_SERVICES_NEPTUNE_DEFAULT_IMAGE: {image.group(1)}\n" in compose
+    assert (root / "deploy/floci/tinkergraph-empty.properties").read_bytes() == (
+        root / "deploy/gremlin/tinkergraph-empty.properties"
+    ).read_bytes()
 
 
 def test_endpoint_from_describe(cfg: Settings) -> None:

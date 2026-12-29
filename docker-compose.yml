@@ -4,7 +4,7 @@
 #   keycloak : sign-in, users and groups for the app-layer access rules (development mode, local only)
 #   floci    : profile neptune-local only. The Floci AWS emulator's Neptune management API; each cluster it creates
 #              runs a Gremlin Server container (parity-lab/neptune-gremlin, built by `make up PROFILE=neptune-local`).
-# Images are pinned by multi-architecture digest. Secrets come only from .env (see .env.example and `make env`).
+# Upstream images are pinned by digest here or in the service Dockerfile. Secrets come only from .env (see .env.example and `make env`).
 name: ${COMPOSE_PROJECT_NAME:-parity-lab}
 
 x-hardening: &hardening
@@ -21,7 +21,10 @@ x-hardening: &hardening
 services:
   neo4j:
     <<: *hardening
-    image: neo4j:2026.10.2-community-trixie@sha256:b7e43b361ed07269cd64dc00bfc8127f61606062dcf42fbbf12527071419bcd7
+    image: parity-lab/neo4j:2026.10.2
+    pull_policy: build
+    build:
+      context: ./deploy/neo4j
     user: "7474:7474"
     environment:
       NEO4J_AUTH: neo4j/${PARITY_NEO4J_PASSWORD:?run make env first}
@@ -46,7 +49,11 @@ services:
 
   gremlin:
     <<: *hardening
-    image: tinkerpop/gremlin-server:3.8.1@sha256:d7b23b4b6773a521cb70cf82c68584a6c68e35019c1357ab4c9371c4e843d651
+    image: parity-lab/neptune-gremlin:3.8.1
+    pull_policy: build
+    build:
+      context: ./deploy/floci
+      dockerfile: Dockerfile.gremlin
     volumes:
       # String IDs, like Neptune, instead of TinkerGraph's default numeric IDs
       - ./deploy/gremlin/tinkergraph-empty.properties:/opt/gremlin-server/conf/tinkergraph-empty.properties:ro
@@ -63,7 +70,7 @@ services:
 
   keycloak:
     <<: *hardening
-    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-parity-admin}
@@ -92,7 +99,10 @@ services:
 
   floci:
     profiles: ["neptune-local"]
-    image: floci/floci:2.7.0@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687
+    image: parity-lab/floci:2.7.0
+    pull_policy: build
+    build:
+      context: ./deploy/floci
     cap_drop: [ALL]
     # The entrypoint drops from root to the floci user (chroot --userspec), which needs these.
     cap_add: [SETUID, SETGID, CHOWN, SYS_CHROOT]

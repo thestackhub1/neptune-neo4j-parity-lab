@@ -1,44 +1,33 @@
-# Scan findings
+# Container and dependency checks
 
-Results of the local scans run on 2026-12-06 with the settings `make scan-images` uses, and rechecked the same evening after looking for newer patched digests on each version line. Trivy 0.76.2 with `--ignore-unfixed --severity HIGH,CRITICAL` (only findings that have a fixed version upstream), pip-audit 2.10.1 and gitleaks 8.30.1. Rerun the local scans (`make secrets-scan`, `make audit-deps`, `make scan-images`, `make sbom`) for fresh results, so treat this page as a snapshot.
+On 2026-12-29, the four third-party runtimes went from 348 HIGH and 5 CRITICAL package findings to zero at the lab's threshold. The API image also passed. These counts include repeated advisories across packages. They cover fixes available for Linux amd64 at scan time, so lower severities and issues without a published fix are outside this result.
 
-## Summary
+## Runtime images
 
-| Target | Result | How it is handled |
-| --- | --- | --- |
-| Python dependencies (`uv.lock`, pip-audit) | No known vulnerabilities | Local gate (`make audit-deps`) |
-| Secrets (gitleaks, full git history, staged and unstaged changes) | No leaks | Local gate (`make secrets-scan`) and pre-commit |
-| API image `parity-lab/api:local` | 0 HIGH, 0 CRITICAL | Local gate (`make scan-images` fails on any fixable HIGH or CRITICAL) |
-| Floci Gremlin image `parity-lab/neptune-gremlin:3.8.1` (built here) | OS: 0. Java libraries: 41 HIGH, 1 CRITICAL | Accepted, see below |
-| `neo4j:2026.10.2-community-trixie` (pinned) | OS: 7 HIGH. Java libraries: 4 HIGH | Report only |
-| `tinkerpop/gremlin-server:3.8.1` (pinned) | OS: 61 HIGH, 3 CRITICAL. Java libraries: 41 HIGH, 1 CRITICAL | Report only |
-| `quay.io/keycloak/keycloak:26.8.2` (pinned) | OS: 3 HIGH. Java libraries: 1 HIGH | Report only |
-| `floci/floci:2.6.0` (pinned) | 0 | Report only |
+We compared the upstream pins at `92269af` with the images used by both Compose profiles. Trivy 0.77.0 used its 2026-12-29 07:14 UTC database and the same `--scanners vuln --ignore-unfixed --severity HIGH,CRITICAL` settings on both sides.
 
-## What was fixed
+| Runtime | Before HIGH | Before CRITICAL | After HIGH | After CRITICAL |
+| --- | ---: | ---: | ---: | ---: |
+| Neo4j 2026.10.2 | 226 | 1 | 0 | 0 |
+| Gremlin Server 3.8.1 | 108 | 4 | 0 | 0 |
+| Keycloak 26.8.3 to 26.8.4 | 11 | 0 | 0 | 0 |
+| Floci 2.7.0 | 3 | 0 | 0 | 0 |
 
-- **API image: 7 HIGH to 0.** The first build had fixable HIGH findings in Debian's OpenSSL and zstd packages from the slim base image. The runtime stage now runs `apt-get -y upgrade` on top of the digest-pinned base, and the build is gated on Trivy.
-- **Floci Gremlin image: OS findings to 0.** The image Floci starts for each Neptune cluster now runs `apk upgrade` on top of Gremlin Server 3.8.1, which removed every Alpine finding (106 HIGH findings before, 42 after, all in bundled Java libraries).
-- **gitleaks noise.** A plain directory scan flagged only the gitignored `.env` with local generated passwords. `make secrets-scan` now scans git history plus staged and unstaged changes, which is what can leak.
+The Gremlin row counts the original standalone server once. Floci used to start a separate Alpine-patched build that still carried the same 42 Java findings. Both paths now use the same image and string ID configuration.
 
-## Recheck of official digests (2026-12-06, evening)
+- **Neo4j** keeps the comparison engine, updates Debian packages and replaces parquet-jackson 1.18.1 with 1.18.2. That archive contains its own copy of Jackson.
+- **Gremlin** stays on the [Neptune-compatible release](../adr/0003-gremlin-server-as-local-stand-in.md). The build updates Alpine, BeanUtils to 1.11.0 and all 35 Netty artifacts to 4.1.142.Final. It rebuilds gremlin-shaded from the bundled Apache Maven recipe with Jackson 2.18.13 and Shade 3.6.2, retaining the relocated classes, licenses and notices.
+- **Keycloak** uses the official 26.8.4 digest.
+- **Floci** runs the original 2.7.0 native application, health check and privilege-dropping entry point on a refreshed Red Hat UBI 9 Micro base. Only the optional local emulator uses the Docker socket.
 
-The latest published index digest was compared with the pin in `docker-compose.yml` (and `deploy/floci/Dockerfile.gremlin` for Gremlin Server). No newer patch release exists on any of these version lines, and no rebuilt digest is waiting to be adopted.
+## Verification
 
-| Image | Latest on the version line | Pin matches? | Fixable HIGH/CRITICAL before | After |
-| --- | --- | --- | ---: | ---: |
-| `neo4j:2026.10.2-community-trixie` | `sha256:b7e43b361ed0...` (already pinned in #6; no 2026.10.3) | yes | OS 7 HIGH, Java 4 HIGH | unchanged |
-| `tinkerpop/gremlin-server:3.8.1` | `sha256:d7b23b4b6773...` (3.8.1 stays pinned to match Neptune 1.5.0.1) | yes | OS 61 HIGH + 3 CRITICAL, Java 41 HIGH + 1 CRITICAL | unchanged |
-| `quay.io/keycloak/keycloak:26.8.2` | same digest as the `26.8.2-3` rebuild, `sha256:7e66a96e4739...` | yes | OS 3 HIGH, Java 1 HIGH | unchanged |
-| `floci/floci:2.6.0` | current pin | yes | 0 | unchanged |
+- Both the standalone server and the container started by Floci ran the same Gremlin image ID. The default profile matched 161 of 161 comparisons. The local Neptune profile matched 280 of 280.
+- pip-audit 2.10.1 found no known vulnerabilities in the locked Python dependencies. Gitleaks 8.30.1 reported no leaks in Git history or the staged and unstaged changes. Syft produced a CycloneDX SBOM.
 
-## What is accepted, and why
+## Maintenance
 
-- **Gremlin Server 3.8.1 Java libraries** (Netty 4.1.125, including a CRITICAL SNI routing issue fixed in 4.1.137; Jackson; Commons BeanUtils). The lab pins 3.8.1 because it is the TinkerPop line Neptune 1.5 supports ([ADR 0003](../adr/0003-gremlin-server-as-local-stand-in.md)). Moving to a newer line would change what is being compared. The server listens on 127.0.0.1 only, runs synthetic data, and is not part of the API image. There is no newer 3.8.1 digest to take.
-- **Neo4j 2026.10.2** (Debian OpenSSL and zstd; Jackson core and databind). At the December 6 recheck, 2026.10.2 was the latest release on the 2026.10.x line and its digest matched the pin.
-- **Keycloak 26.8.2** (Red Hat OpenSSL packages; Guava). The official `26.8.2-3` rebuild uses the same digest already pinned. Development realm only, on 127.0.0.1.
-
-These images are third-party, used only for the local lab, and never shipped. `make scan-images` checks them locally, so rerun it when an upstream image changes.
+The image check builds all profiles, resolves their runtime images through Compose and fails on a scanner error or any fixable HIGH or CRITICAL finding. No exceptions were added. Prefer upstream releases when they contain these fixes. When updating Netty, preserve the native classifiers and refresh the Maven Central checksums in `deploy/floci/jars.sha256`. Run both end-to-end profiles after changing the jars. Rebuild without the Docker layer cache when refreshing distribution packages.
 
 ## Historical code scanning (first run on main)
 
@@ -53,9 +42,10 @@ These results predate the removal of the hosted CodeQL, Scorecard and dependency
 ## How to reproduce
 
 ```bash
-make audit-deps      # pip-audit on the hashed export of uv.lock
-make secrets-scan    # gitleaks: history, staged, unstaged
-make image && make scan-images   # Trivy on the pinned images and the API image
-trivy image --ignore-unfixed --severity HIGH,CRITICAL parity-lab/neptune-gremlin:3.8.1
-make sbom            # CycloneDX SBOM at var/sbom.cdx.json
+make env
+docker compose --profile '*' build --no-cache
+make scan-images
+make audit-deps
+make secrets-scan
+make sbom
 ```
