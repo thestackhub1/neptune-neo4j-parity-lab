@@ -6,7 +6,7 @@ A small, local lab that answers one question before any cloud spend: **if a grap
 
 It runs the same 18 questions on Neo4j (Cypher), on Neo4j with Neptune-ready openCypher text, on Apache TinkerPop Gremlin Server (the Gremlin dialect Neptune speaks), and optionally on a local Neptune emulation (Floci) that you reach through the real Neptune management API. Every answer goes through the same deny-by-default access check, driven by Keycloak tokens, and must cite only documents the caller may read.
 
-Everything runs on your laptop with Docker. All data is synthetic.
+The local profiles run on your laptop with Docker. [Phase 2](docs/neptune-phase2.md) also tests a private Amazon Neptune Database writer. All data is synthetic.
 
 ## What you get
 
@@ -142,7 +142,15 @@ The demo realm has seven made-up users: alice (procurement), bob (risk), carol (
 
 ## Results
 
-The proof of concept was run end to end on a Mac on 2026-12-06 with `make e2e`, once with the default stack and once with `PROFILE=neptune-local`. Full write-up, method and phase-2 plan: [docs/results.md](docs/results.md).
+### Live Amazon Neptune Database
+
+On 2026-12-29, **343 of 343 comparisons matched Neo4j** on Neptune `1.5.0.1.R1`, including 96 refusal cases. Seven Keycloak users ran each supported query over Gremlin (119/119), openCypher HTTPS (112/112) and openCypher Bolt (112/112). Q11 has a Gremlin implementation only on Neptune. Q13 has no Neptune Database implementation in this lab.
+
+[Live report](results/parity-report-neptune.md) · [Case results](results/parity-report-neptune.json) · [Engine and access checks](results/phase2-evidence.json) · [Method and limitations](docs/results.md#live-amazon-neptune-database)
+
+### Local profiles
+
+On 2026-12-06, the local proof of concept ran on a Mac with `make e2e` and again with `PROFILE=neptune-local`. See the [local results and method](docs/results.md).
 
 | Measure | Default profile | `PROFILE=neptune-local` |
 | --- | ---: | ---: |
@@ -180,7 +188,7 @@ More snapshots (test run, audit check, metrics, the whole seeded graph) are list
 
 ## Docs
 
-- [Results](docs/results.md): numbers, method, snapshots and the phase-2 plan
+- [Results](docs/results.md): local and live comparisons, method and snapshots
 - [Threat model](docs/threat-model.md): STRIDE for the access layer and the retrieval pivot
 - [Runbook](docs/runbook.md): health endpoints and troubleshooting
 - [Best-practices audit](docs/best-practices-audit.md): what was checked, fixed and deferred
@@ -201,7 +209,7 @@ See [ADR 0007](docs/adr/0007-ports-adapters-and-backend-registry.md).
 
 ## What this lab does not prove
 
-Local results are Neptune-shaped, not Neptune. The Gremlin backend is TinkerPop Gremlin Server with TinkerGraph, and the Neptune-ready openCypher text runs on Neo4j. The checker encodes documented Neptune limits but cannot prove a query runs on Neptune, and no timing here is a Neptune benchmark. Neptune Analytics is out of scope. The optional Floci emulation adds the Neptune management API and request signing, but it does not check signatures, serve TLS, the Neptune data API or openCypher over HTTPS. The checked-in results are from the local lab. The [Phase 2 runbook](docs/neptune-phase2.md) covers the separate real-Neptune validation.
+Local results are Neptune-shaped, not Neptune. The Gremlin backend is TinkerPop Gremlin Server with TinkerGraph, and the Neptune-ready openCypher text runs on Neo4j. The checker encodes documented Neptune limits but cannot prove a query runs on Neptune, and no timing here is a Neptune benchmark. Neptune Analytics is out of scope. The optional Floci emulation adds the Neptune management API and request signing, but it does not check signatures, serve TLS, the Neptune data API or openCypher over HTTPS. The [live results](results/parity-report-neptune.md) cover only the engine version, synthetic graph and query forms tested. The [Phase 2 runbook](docs/neptune-phase2.md) explains how to reproduce the comparison.
 
 ## Security notes
 
