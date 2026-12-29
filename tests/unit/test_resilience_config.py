@@ -149,3 +149,32 @@ def test_gremlin_connect_failure_is_a_backend_error() -> None:
     adapter = GremlinAdapter("ws://127.0.0.1:1/gremlin", 1.0, "test", retry_attempts=2, retry_base_delay=0)
     with pytest.raises(BackendError, match="not reachable"):
         adapter.readable_documents(["procurement"])
+
+
+def test_gremlin_closes_failed_handshakes_before_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    import aiohttp
+
+    from parity_lab.backends.gremlin import GremlinAdapter
+    from parity_lab.ports import BackendError
+
+    attempts: list[tuple[aiohttp.ClientSession, asyncio.AbstractEventLoop]] = []
+    closed_before_retry: list[bool] = []
+
+    async def refuse(session: aiohttp.ClientSession, *args: object, **kwargs: object) -> None:
+        if attempts:
+            previous, loop = attempts[-1]
+            closed_before_retry.append(previous.closed and loop.is_closed())
+        attempts.append((session, asyncio.get_running_loop()))
+        raise ConnectionRefusedError("handshake failed")
+
+    monkeypatch.setattr(aiohttp.ClientSession, "ws_connect", refuse)
+    adapter = GremlinAdapter("ws://localhost:8182/gremlin", 1.0, "test", retry_attempts=2, retry_base_delay=0)
+    with pytest.raises(BackendError, match="not reachable") as error:
+        adapter.readable_documents(["procurement"])
+
+    assert isinstance(error.value.__cause__, ConnectionRefusedError)
+    assert len(attempts) == 2
+    assert closed_before_retry == [True]
+    assert all(session.closed and loop.is_closed() for session, loop in attempts)
