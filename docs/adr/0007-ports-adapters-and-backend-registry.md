@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: Accepted. Refines 0002 and 0003.
 
+**Follow-up on December 29, 2026.** The [stack contract suite](../../tests/contract/test_live_contract.py) covers the four local database backends. The memory implementation runs offline. The three AWS adapters use a separate [live validation command](../neptune-phase2.md#run-and-read-the-report).
+
 ## Context
 
 Phase 1 worked, but the core knew too much: the question model carried Gremlin functions, the service did audit, metrics and logging inline, the parity runner named `neo4j-opencypher` in an `if`, and the CLI picked backends by name. Adding Floci as a backend would have meant edits in five places.

@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: Accepted.
 
+**Follow-up on December 29, 2026.** [ADR 0010](0010-search-clause-rule-and-pivot-probe.md) added NEP015 for `SEARCH`, bringing the checker to 15 rules. The [current catalog](../../README.md#query-catalog) has 10 portable queries, six rewrites and two blocked cases.
+
 ## Context
 
 There is no local Neptune to run openCypher against, but AWS documents the differences between Neptune openCypher and Neo4j Cypher.

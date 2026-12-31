@@ -1,6 +1,6 @@
 # Threat model: the access layer
 
-This page looks at the part of the lab that decides who may read what: token checks, the readable-document set, per-hop query filters and citation filtering. It uses STRIDE and covers the retrieval pivot in detail. The lab is local and its data is synthetic, but the access layer is written as if the data were real, because that is the part a real app would copy.
+This page looks at the part of the lab that decides who may read what: token checks, the readable-document set, per-hop query filters and citation filtering. It uses STRIDE and covers the retrieval pivot in detail. The local profiles and the opt-in Neptune run use the same synthetic graph and access rules.
 
 ## What we protect
 
@@ -55,5 +55,5 @@ Boundary A is between the caller and the API (untrusted input: the token, the qu
 - **Keycloak password grant.** On for the local demo client only ([ADR 0006](adr/0006-dev-only-password-grant.md)).
 - **Docker socket in Floci.** The optional `neptune-local` profile mounts it so Floci can start a container per cluster. Development machines only.
 - **No TLS locally.** Everything is on 127.0.0.1. Phase 2 on real Neptune uses TLS and IAM signing.
-- **Neo4j accepts things Neptune rejects.** The access checks are the same code on every backend, but phase 2 should repeat the pivot probe on a real cluster.
+- **Live retrieval checks.** On December 29, 2026, the [Neptune writer](results.md#what-the-writer-accepted) ran P01 over Gremlin, HTTPS and Bolt for seven users each. Across 21 checks, 24 unfiltered rows cited restricted documents. Zero restricted citations remained after filtering. See the [per-user evidence](../results/phase2-evidence.json).
 - **Third-party image CVEs.** See [security/scan-findings.md](security/scan-findings.md).

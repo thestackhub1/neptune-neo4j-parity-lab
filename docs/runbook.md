@@ -7,13 +7,23 @@ How to run, check and fix the lab on a laptop. Every command runs from the repos
 | Task | Command |
 | --- | --- |
 | First setup | `uv sync --locked && make env` |
+| Check queries and run offline tests | `make check && make lint unit` |
 | Start, load, check | `make up && make seed && make test` |
+| Compare answers, probe citations and verify the log | `make report && make pivot && make audit-verify` |
 | Whole flow on a fresh stack (runs `make reset` first), then stop | `make e2e` or `make e2e PROFILE=neptune-local` |
 | See the effective settings (secrets masked) | `make config` |
 | API on the host | `make serve`, then `make api-smoke` in a second terminal |
-| API as a container | `make api-up`, `make seed`, `make api-smoke API_URL=http://127.0.0.1:28090`, `make api-down` |
+| API as a container | `make api-up`, `make seed`, `make api-smoke API_URL=http://127.0.0.1:28090`, `make down` |
 | Stop (keep data) / stop and wipe | `make down` / `make reset` |
 | Security checks | `make audit-deps`, `make secrets-scan`, `make scan-images`, `make sbom` |
+
+For the emulator, pass `PROFILE=neptune-local` to `make up`, `make seed`, `make test`, `make report` and `make pivot`. Run `make down` when finished. Each `make e2e` command resets the lab volumes, so save any data you need first.
+
+## Read the reports
+
+Compare the [default](../results/parity-report.md) and [emulator](../results/parity-report-neptune-local.md) summaries with the [expected results](results.md#the-short-answer). The 15 emulator tests skip on the default stack. A missing service can also cause skips, so use the end-to-end commands to require a healthy stack.
+
+The local runs regenerate the Markdown and JSON report pairs and their pivot files. Check `git diff -- results/` before committing. Keep the [live writer evidence](results.md#live-amazon-neptune-database) separate.
 
 ## Health endpoints
 

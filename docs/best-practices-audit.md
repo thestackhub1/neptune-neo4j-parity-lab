@@ -8,7 +8,7 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 | --- | --- | --- | --- |
 | Scheduled dependency updates | none | dependency pins are maintained manually | Removed by design |
 | CodeQL | none | removed with the hosted workflows; static checks run locally (ruff, strict mypy) | Removed by design |
-| Secret scanning | none | gitleaks on the full history as a pre-commit hook and with `make secrets-scan` | Fixed |
+| Secret scanning | none | Gitleaks in pre-commit and a full history and working tree check with `make secrets-scan` | Fixed |
 | Image scanning | none | Trivy gates every runtime image on fixable HIGH and CRITICAL findings (`make scan-images`, [results](security/scan-findings.md)) | Fixed |
 | Python dependency audit | none | pip-audit on the hashed export of `uv.lock` (`make audit-deps`) | Fixed |
 | SBOM | none | CycloneDX SBOM with `make sbom` (needs syft) | Fixed |
@@ -33,7 +33,7 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 | Item | Before | Now | Status |
 | --- | --- | --- | --- |
 | Health checks and `depends_on` conditions | health checks on services | plus the API container, which waits for `service_healthy` on Neo4j, Gremlin Server and Keycloak | Fixed |
-| Non-root containers | upstream defaults | API image runs as 10001 on a read-only root file system; the Floci Gremlin image runs as `gremlin`; all services drop capabilities and set `no-new-privileges` | Fixed |
+| Non-root containers | upstream defaults | API image runs as 10001 on a read-only root file system; the Floci Gremlin image runs as `gremlin`; Compose sets `no-new-privileges` and drops capabilities with [four exceptions for Floci](../SECURITY.md#practices-in-this-repo) | Fixed |
 | Readiness vs liveness | one `/health` | `/livez` (and `/health`), `/readyz` with per-backend and Keycloak checks ([ADR 0012](adr/0012-api-runtime-hardening.md)) | Fixed |
 | Structured errors | FastAPI defaults | one JSON error shape with stable codes and the request ID | Fixed |
 | Request IDs in logs | none | `X-Request-ID` in and out, on every JSON log line | Fixed |
@@ -49,18 +49,18 @@ On 2026-12-06 the repository was checked against a list of common practices for 
 | CONTRIBUTING, CODE_OF_CONDUCT | yes | CONTRIBUTING now lists the gates and the release steps | Updated |
 | CODEOWNERS | none | `.github/CODEOWNERS` | Fixed |
 | Issue and PR templates | none | bug and feature forms, private security link, PR checklist | Fixed |
-| CHANGELOG | none | Keep a Changelog format, `0.1.0` | Fixed |
+| CHANGELOG | none | Keep a Changelog format with [release history and unreleased changes](../CHANGELOG.md) | Fixed |
 | Tag and release | none | `v0.1.0` and `v0.1.1` tags, with GitHub releases from the changelog | Fixed |
 | Branch protection on `main` | none | Linear history, no force pushes, no deletion. No status checks are required because no hosted checks run; approving reviews are not required, and the rules are not enforced for administrators (one-maintainer repo) | Fixed |
 | FUNDING.yml and Buy Me a Coffee | yes | unchanged | Already in place |
 | LICENSE | MIT | unchanged | Already in place |
-| README quick start works verbatim | mostly | checked on a fresh clone for both profiles; `make e2e` runs the same steps | Fixed |
+| README quick start works verbatim | mostly | [Quick start](../README.md#quick-start) covers the default profile. The [local checks](../README.md#local-checks) exercise both profiles | Fixed |
 
 ## Docs
 
 | Item | Before | Now | Status |
 | --- | --- | --- | --- |
-| Architecture diagram | yes | adds the API container, `/readyz` and telemetry | Updated |
+| Architecture diagram | yes | [Request flow](../README.md#architecture) from identity through document access, backend selection and citation checks | Updated |
 | Threat model | none | [threat-model.md](threat-model.md): STRIDE for the access layer and the retrieval pivot | Fixed |
 | ADRs for new decisions | 0001 to 0010 | [0011](adr/0011-supply-chain-and-ci-gates.md) supply chain checks, [0012](adr/0012-api-runtime-hardening.md) API runtime hardening | Fixed |
 | Runbook | none | [runbook.md](runbook.md) | Fixed |

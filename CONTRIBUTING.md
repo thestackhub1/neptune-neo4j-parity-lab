@@ -8,22 +8,23 @@ Thanks for taking the time to help. Please read the [Code of Conduct](CODE_OF_CO
 uv sync --locked
 uvx pre-commit install   # ruff, whitespace, YAML, gitleaks, actionlint and mypy before each commit
 make unit                # no Docker needed; enforces the unit coverage gate
-make e2e                 # the whole flow on a fresh stack, then stops it
+make check               # classify the 18 queries without starting Docker
 ```
 
 Day to day you can also run the steps one by one: `make up`, `make seed`, `make test`, `make report`, `make pivot`, `make audit-verify`, `make down`. See `make help` and the [runbook](docs/runbook.md).
 
 ## Quality gates
 
-Run these locally before you open a pull request. Nothing runs them on GitHub:
+Run the [local checks](README.md#local-checks) before opening a pull request. GitHub Actions is disabled. Both `make e2e` commands reset the lab volumes first.
 
 - `make lint`: ruff (lint and format) and strict mypy.
 - `make unit`: unit and offline contract tests, coverage at least 78 percent.
 - `make e2e` and `make e2e PROFILE=neptune-local`: the full suite with coverage at least 88 percent, the parity report, the pivot probe, the audit chain check and an API smoke test.
-- Run `make scan-images` for every runtime image. Any fixable HIGH or CRITICAL finding fails the check. Smoke test the API container as well.
-- Security scans: `make secrets-scan` (gitleaks), `make audit-deps` (pip-audit), `make scan-images` (Trivy) and `make sbom` (CycloneDX).
+- `make audit-deps`, `make secrets-scan` and `make sbom` for the locked dependencies, Git history and CycloneDX inventory.
+- `make scan-images` for all five Compose runtime images. Any fixable HIGH or CRITICAL finding fails the check. Run the [container API smoke test](README.md#http-api) as well.
+- `make pre-commit` across all tracked files. The workflow linter skips when there are no workflow files.
 
-Before you push: `make lint unit`, and `make audit-deps secrets-scan` if you changed dependencies.
+Review the [generated reports](docs/runbook.md#read-the-reports) before staging changes. For infrastructure changes, run the [mocked Terraform checks](infra/terraform/README.md#validate-locally).
 
 ## Guidelines
 

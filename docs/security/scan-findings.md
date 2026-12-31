@@ -36,7 +36,7 @@ These results predate the removal of the hosted CodeQL, Scorecard and dependency
 - **CodeQL `py/log-injection` (medium), `api.py`.** The 503 log line included the backend name from the request body. Only known backend names reach that line, but the code now logs `unknown` for anything that is not a registered backend, so no caller text reaches the logs. Fixed after v0.1.0.
 - **CodeQL `py/side-effect-in-assert`, one unit test.** The call under test now runs before the `assert`. Fixed after v0.1.0.
 - **CodeQL `py/ineffectual-statement` (note, 9).** These are the `...` bodies of `typing.Protocol` methods in `ports.py`, `auth.py` and `api.py`, which is the standard way to declare a protocol. Dismissed as false positives.
-- **Scorecard.** Open checks are about repository settings and age, not code: required approving reviews (left off on purpose for a one-maintainer repository; branch protection is otherwise in place, see [best-practices-audit.md](../best-practices-audit.md)), "Maintained" (the repository is younger than 90 days), the OpenSSF Best Practices badge, fuzzing (not planned for a lab), and SAST coverage of older commits.
+- **Scorecard.** The original run flagged review requirements, repository age, the OpenSSF badge, fuzzing and static analysis on older commits. The hosted workflow has since been removed. See the [project audit](../best-practices-audit.md).
 - **Dependency review** needs the repository's dependency graph, which was turned on (with Dependabot alerts) for this release.
 
 ## How to reproduce

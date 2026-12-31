@@ -4,7 +4,7 @@ Date: 2026-12-05. Status: Accepted.
 
 ## Context
 
-The lab makes a few choices that a reader could easily question later, such as why Neptune itself is not used and where access is enforced.
+The lab makes a few choices that a reader could easily question later, such as why the default profiles run without a Neptune cluster and where access is enforced.
 
 ## Decision
 
